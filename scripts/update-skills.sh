@@ -3,16 +3,26 @@
 # update-skills.sh — sync centralized skills + rules into a project.
 #
 # Run from a project directory (the Makefile does this after cloning the repo):
-#   scripts/update-skills.sh [--type kmp|backend|ios|other] [--project DIR]
+#   scripts/update-skills.sh [--type kmp|backend|ios|other] [--project DIR] [--quiet]
 #
 # Behavior:
-#   * Asks the project type (unless --type given) and resolves its categories
-#     from project-types.conf.
+#   * Reads the project's choices from <project>/.claude/skills.conf: its `type`
+#     (resolved to categories via project-types.conf) plus optional `include` /
+#     `exclude` lists of skill and rule names. Creates the file on the first run
+#     (from --type, from the previous manifest's type, or by asking).
 #   * Installs every skill in those categories into <project>/.claude/skills/
-#     and every rule into <project>/.claude/rules/, both verbatim, and generates
-#     a thin-pointer Cursor rule in <project>/.cursor/rules/ for each.
+#     and every rule into <project>/.claude/rules/, both verbatim.
 #   * Removes ONLY what a previous run installed (tracked in a manifest), so
 #     project-specific skills and hand-written rules are preserved.
+#   * Keeps synced files out of git: writes a generated .gitignore into both
+#     folders listing exactly what it installed (and itself), and untracks
+#     synced files an earlier sync committed. Project-specific skills and rules
+#     in the same folders stay committable.
+#   * Installs a SessionStart hook into <project>/.claude/settings.json so every
+#     new Claude Code session re-runs `make update_skills` (skip with
+#     `autosync: off` in skills.conf).
+#   * --quiet (or SKILLS_QUIET=1 in the environment, as the hook sets it) prints
+#     one summary line instead of the progress output.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,11 +32,13 @@ TYPES_CONF="$REPO_DIR/project-types.conf"
 
 PROJECT_DIR="$PWD"
 TYPE=""
+QUIET="${SKILLS_QUIET:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --type)    TYPE="$2"; shift 2 ;;
     --project) PROJECT_DIR="$(cd "$2" && pwd)"; shift 2 ;;
+    --quiet)   QUIET=1; shift ;;
     -h|--help)
       grep '^#' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
@@ -38,46 +50,122 @@ if [[ "$PROJECT_DIR" == "$REPO_DIR" ]]; then
   echo "refusing to install into the skills repo itself" >&2; exit 1
 fi
 
+say() { [[ -n "$QUIET" ]] || echo "$@"; }
+
 available_types() { grep -vE '^[[:space:]]*#|^[[:space:]]*$' "$TYPES_CONF" | sed -E 's/:.*//' | tr -d ' '; }
 categories_for()  { grep -E "^[[:space:]]*$1[[:space:]]*:" "$TYPES_CONF" | sed -E 's/^[^:]*:[[:space:]]*//'; }
 
-# --- pick type ------------------------------------------------------------
-if [[ -z "$TYPE" ]]; then
-  echo "Project: $PROJECT_DIR"
-  echo "Available types: $(available_types | paste -sd' ' -)"
-  printf "Project type? " > /dev/tty
-  read -r TYPE < /dev/tty
-fi
-CATEGORIES="$(categories_for "$TYPE")"
-[[ -n "$CATEGORIES" ]] || { echo "unknown type '$TYPE' (have: $(available_types | paste -sd', ' -))" >&2; exit 1; }
-echo "Type '$TYPE' -> categories: $CATEGORIES"
-
-CLAUDE_SKILLS="$PROJECT_DIR/.claude/skills"
-CLAUDE_RULES="$PROJECT_DIR/.claude/rules"
-CURSOR_RULES="$PROJECT_DIR/.cursor/rules"
+CLAUDE_DIR="$PROJECT_DIR/.claude"
+CLAUDE_SKILLS="$CLAUDE_DIR/skills"
+CLAUDE_RULES="$CLAUDE_DIR/rules"
+CURSOR_RULES="$PROJECT_DIR/.cursor/rules"   # MIGRATION (remove once every project synced once, 2026-12): cleanup of old Cursor pointers
+CONF="$CLAUDE_DIR/skills.conf"
+SETTINGS="$CLAUDE_DIR/settings.json"
 MANIFEST="$CLAUDE_SKILLS/.managed"
-META_RULE="claude-skills-source-of-truth.mdc"
 RULES_INDEX="fosh-labs-conventions.md"
 
+# --- project config -------------------------------------------------------
+# `key: value value ...`; a key may repeat, its values accumulate.
+conf_get() {
+  [[ -f "$CONF" ]] || return 0
+  { grep -E "^[[:space:]]*$1[[:space:]]*:" "$CONF" || true; } | sed -E 's/^[^:]*:[[:space:]]*//' | tr '\n' ' '
+}
+
+write_conf() {
+  mkdir -p "$CLAUDE_DIR"
+  {
+    echo "# fosh-labs/skills — what \`make update_skills\` installs into this project."
+    echo "# Edit, then run \`make update_skills\` (or start a new Claude Code session)."
+    echo "#"
+    echo "# type:     one of $(available_types | paste -sd'/' -) — picks the categories of"
+    echo "#           skills and rules (see project-types.conf in the skills repo)."
+    echo "# exclude:  skills or rules from those categories this project does not want."
+    echo "# include:  skills or rules from other categories this project wants anyway."
+    echo "#           Names are the skill folder / rule file names; list several per"
+    echo "#           line or repeat the key."
+    echo "# autosync: off — do not install the SessionStart hook that re-syncs on"
+    echo "#           every new Claude Code session (default: on)."
+    echo "type: $1"
+    echo "# exclude:"
+    echo "# include:"
+  } > "$CONF"
+}
+
+CONF_CREATED=""
+if [[ -n "$TYPE" ]]; then
+  if [[ -f "$CONF" ]]; then
+    # keep the user's include/exclude lines, swap the type
+    tmp_conf="$(mktemp)"
+    sed -E "s/^([[:space:]]*type[[:space:]]*:).*/\1 $TYPE/" "$CONF" > "$tmp_conf"
+    grep -qE '^[[:space:]]*type[[:space:]]*:' "$tmp_conf" || echo "type: $TYPE" >> "$tmp_conf"
+    mv "$tmp_conf" "$CONF"
+  else
+    write_conf "$TYPE"; CONF_CREATED=1
+  fi
+elif [[ ! -f "$CONF" ]]; then
+  # MIGRATION (remove once every project synced once, 2026-12): projects synced
+  # before skills.conf existed recorded their type in the manifest.
+  if [[ -f "$MANIFEST" ]] && grep -q '^type=' "$MANIFEST"; then
+    TYPE="$(sed -n 's/^type=//p' "$MANIFEST" | head -1)"
+    write_conf "$TYPE"; CONF_CREATED=1
+  elif [[ -z "$QUIET" ]] && { : </dev/tty; } 2>/dev/null; then
+    echo "Project: $PROJECT_DIR"
+    echo "Available types: $(available_types | paste -sd' ' -)"
+    printf "Project type? " > /dev/tty
+    read -r TYPE < /dev/tty
+    write_conf "$TYPE"; CONF_CREATED=1
+  else
+    echo "skills: no $CONF — run \`make update_skills TYPE=<$(available_types | paste -sd'|' -)>\` once" >&2
+    exit 1
+  fi
+fi
+
+TYPE="$(conf_get type | tr -d ' ')"
+[[ -n "$TYPE" ]] || { echo "$CONF has no \`type:\` line" >&2; exit 1; }
+CATEGORIES="$(categories_for "$TYPE")"
+[[ -n "$CATEGORIES" ]] || { echo "unknown type '$TYPE' in $CONF (have: $(available_types | paste -sd', ' -))" >&2; exit 1; }
+INCLUDE="$(conf_get include)"
+EXCLUDE="$(conf_get exclude)"
+AUTOSYNC="$(conf_get autosync | tr -d ' ')"
+
+say "Type '$TYPE' -> categories: $CATEGORIES"
+[[ -z "$EXCLUDE" ]] || say "Excluding: ${EXCLUDE% }"
+[[ -z "$INCLUDE" ]] || say "Including: ${INCLUDE% }"
+
+in_list() { local x; for x in $2; do [[ "$x" == "$1" ]] && return 0; done; return 1; }
+
+# Fingerprint of everything the sync may touch, to tell "updated" from "up to date".
+tree_hash() {
+  ( cd "$PROJECT_DIR" && { find .claude/skills .claude/rules .cursor/rules -type f 2>/dev/null || true; } \
+      | LC_ALL=C sort | while IFS= read -r f; do printf '%s\n' "$f"; cat "$f"; done | shasum | cut -d' ' -f1 )
+}
+BEFORE="$(tree_hash)"
+
 # --- remove what a previous run installed --------------------------------
+# MIGRATION (remove once every project synced once, 2026-12): `rule:` entries
+# are the Cursor pointers older syncs generated; they are removed for good, and
+# the leftover .cursor/rules/ folder goes when it is empty.
+declare -a OLD_CURSOR=()
 if [[ -f "$MANIFEST" ]]; then
   while IFS= read -r line; do
+    name="${line#*:}"
+    [[ -n "$name" && "$name" != */* ]] || continue   # never rm a whole directory
     case "$line" in
-      skill:*)       rm -rf "$CLAUDE_SKILLS/${line#skill:}" ;;
-      rule:*)        rm -f  "$CURSOR_RULES/${line#rule:}" ;;
-      claude-rule:*) rm -f  "$CLAUDE_RULES/${line#claude-rule:}" ;;
+      skill:*)       rm -rf "${CLAUDE_SKILLS:?}/$name" ;;
+      claude-rule:*) rm -f  "${CLAUDE_RULES:?}/$name" ;;
+      rule:*)        rm -f  "${CURSOR_RULES:?}/$name"; OLD_CURSOR+=("$name") ;;
     esac
   done < "$MANIFEST"
   rm -f "$MANIFEST"
 fi
+if [[ -d "$CURSOR_RULES" ]]; then
+  rm -f "$CURSOR_RULES/.gitignore"
+  { rmdir "$CURSOR_RULES" && rmdir "$PROJECT_DIR/.cursor"; } 2>/dev/null || true
+fi
 
-mkdir -p "$CLAUDE_SKILLS" "$CLAUDE_RULES" "$CURSOR_RULES"
+mkdir -p "$CLAUDE_SKILLS" "$CLAUDE_RULES"
 
-# --- frontmatter helpers --------------------------------------------------
-get_desc()  { sed -n 's/^description:[[:space:]]*//p' "$1" | head -1; }
-get_title() { sed -n 's/^# //p' "$1" | head -1; }
-
-# The `paths:` globs from the first frontmatter block, comma-joined for Cursor.
+# The `paths:` globs from the first frontmatter block, to validate a rule's frontmatter.
 get_globs() {
   awk '
     NR==1 && /^---[[:space:]]*$/ { fm=1; next }
@@ -92,62 +180,71 @@ get_globs() {
   ' "$1"
 }
 
-# write_cursor_pointer <name> <description> <globs> <alwaysApply> <target-path>
-write_cursor_pointer() {
-  local name="$1" desc="$2" globs="$3" always="$4" target="$5"
-  {
-    echo "---"
-    echo "description: $desc"
-    [[ -n "$globs" ]] && echo "globs: $globs"
-    echo "alwaysApply: $always"
-    echo "---"
-    echo ""
-    echo "# $name"
-    echo ""
-    echo "This convention is authored for Claude Code (the source of truth): \`$target\`."
-    echo ""
-    echo "**Read that file and follow it fully.** Do not duplicate its content here;"
-    echo "edit that file, not this rule. Generated by fosh-labs/skills."
-  } > "$CURSOR_RULES/$name.mdc"
-  INSTALLED_RULES+=("$name.mdc")
-}
-
 # --- install selected skills + rules --------------------------------------
 declare -a INSTALLED_SKILLS=()
 declare -a INSTALLED_CLAUDE_RULES=()
-declare -a INSTALLED_RULES=()
+declare -a MATCHED_EXCLUDES=()
+
+install_skill() {
+  local skill_md="$1" name
+  name="$(basename "$(dirname "$skill_md")")"
+  in_list "$name" "${INSTALLED_SKILLS[*]:-}" && return 0
+  if grep -q '^paths:' "$skill_md"; then
+    echo "  warning: skill $name has paths: — a convention that applies on its own belongs in rules/" >&2
+  fi
+  mkdir -p "$CLAUDE_SKILLS/$name"
+  cp "$skill_md" "$CLAUDE_SKILLS/$name/SKILL.md"
+  INSTALLED_SKILLS+=("$name")
+}
+
+install_rule() {
+  local rule_md="$1" name
+  name="$(basename "$rule_md" .md)"
+  in_list "$name.md" "${INSTALLED_CLAUDE_RULES[*]:-}" && return 0
+  if grep -q '^paths:' "$rule_md" && [[ -z "$(get_globs "$rule_md")" ]]; then
+    echo "  warning: rule $name — paths: must be a YAML list inside a closed frontmatter block" >&2
+  fi
+  cp "$rule_md" "$CLAUDE_RULES/$name.md"
+  INSTALLED_CLAUDE_RULES+=("$name.md")
+}
+
+# excluded <name>: true when skills.conf opts out of it.
+excluded() {
+  in_list "$1" "$EXCLUDE" || return 1
+  in_list "$1" "${MATCHED_EXCLUDES[*]:-}" || MATCHED_EXCLUDES+=("$1")
+  return 0
+}
 
 for cat in $CATEGORIES; do
   skills_dir="$SKILLS_ROOT/$cat"
   rules_dir="$RULES_ROOT/$cat"
-  [[ -d "$skills_dir" || -d "$rules_dir" ]] || { echo "  (no such category: $cat — skipping)"; continue; }
+  [[ -d "$skills_dir" || -d "$rules_dir" ]] || { say "  (no such category: $cat — skipping)"; continue; }
 
   for skill_md in "$skills_dir"/*/SKILL.md; do
     [[ -e "$skill_md" ]] || continue
-    name="$(basename "$(dirname "$skill_md")")"
-    if grep -q '^paths:' "$skill_md"; then
-      echo "  warning: skill $name has paths: — a convention that applies on its own belongs in rules/" >&2
-    fi
-    mkdir -p "$CLAUDE_SKILLS/$name"
-    cp "$skill_md" "$CLAUDE_SKILLS/$name/SKILL.md"
-    INSTALLED_SKILLS+=("$name")
-    desc="$(get_desc "$skill_md")"
-    write_cursor_pointer "$name" "${desc:-See .claude/skills/$name/SKILL.md}" "" false ".claude/skills/$name/SKILL.md"
+    excluded "$(basename "$(dirname "$skill_md")")" && continue
+    install_skill "$skill_md"
   done
 
   for rule_md in "$rules_dir"/*.md; do
     [[ -e "$rule_md" ]] || continue
-    name="$(basename "$rule_md" .md)"
-    globs="$(get_globs "$rule_md")"
-    if grep -q '^paths:' "$rule_md" && [[ -z "$globs" ]]; then
-      echo "  warning: rule $name — paths: must be a YAML list inside a closed frontmatter block" >&2
-    fi
-    cp "$rule_md" "$CLAUDE_RULES/$name.md"
-    INSTALLED_CLAUDE_RULES+=("$name.md")
-    title="$(get_title "$rule_md")"
-    always=false; [[ -z "$globs" ]] && always=true
-    write_cursor_pointer "$name" "${title:-See .claude/rules/$name.md}" "$globs" "$always" ".claude/rules/$name.md"
+    excluded "$(basename "$rule_md" .md)" && continue
+    install_rule "$rule_md"
   done
+done
+
+# `include:` names from any category, found by name across the whole repo.
+for name in $INCLUDE; do
+  found=""
+  while IFS= read -r skill_md; do install_skill "$skill_md"; found=1; done \
+    < <(find "$SKILLS_ROOT" -type f -path "*/$name/SKILL.md")
+  while IFS= read -r rule_md; do install_rule "$rule_md"; found=1; done \
+    < <(find "$RULES_ROOT" -type f -name "$name.md")
+  [[ -n "$found" ]] || echo "  warning: include: no skill or rule named '$name' in the skills repo" >&2
+done
+for name in $EXCLUDE; do
+  in_list "$name" "${MATCHED_EXCLUDES[*]:-}" \
+    || echo "  warning: exclude: '$name' is not a skill or rule type '$TYPE' installs — typo?" >&2
 done
 
 # --- index rule: where the conventions live (skills refer to them by name) --
@@ -164,43 +261,94 @@ done
 } > "$CLAUDE_RULES/$RULES_INDEX"
 INSTALLED_CLAUDE_RULES+=("$RULES_INDEX")
 
-# --- meta rule: skills + rules are source of truth (Cursor) ---------------
-{
-  echo "---"
-  echo "description: Claude Code skills and rules in .claude/ are the canonical project conventions"
-  echo "alwaysApply: true"
-  echo "---"
-  echo ""
-  echo "# Claude Code skills and rules (source of truth)"
-  echo ""
-  echo "Project conventions are authored for Claude Code in \`.claude/skills/*/SKILL.md\`"
-  echo "(workflows) and \`.claude/rules/*.md\` (conventions). The Cursor rules here only"
-  echo "point to those files — never duplicate their content."
-  echo ""
-  echo "| Name | File |"
-  echo "|------|------|"
-  for name in "${INSTALLED_SKILLS[@]}"; do
-    echo "| $name | \`.claude/skills/$name/SKILL.md\` |"
-  done
-  for rule in "${INSTALLED_CLAUDE_RULES[@]}"; do
-    echo "| ${rule%.md} | \`.claude/rules/$rule\` |"
-  done
-  echo ""
-  echo "When a task matches one, read that file first and follow it fully."
-  echo "Edit conventions in \`.claude/\` only. Managed by fosh-labs/skills —"
-  echo "skills/rules not in \`.claude/skills/.managed\` are project-specific and preserved."
-} > "$CURSOR_RULES/$META_RULE"
-INSTALLED_RULES+=("$META_RULE")
-
 # --- write manifest -------------------------------------------------------
 {
   echo "# Managed by fosh-labs/skills — do not edit by hand."
   echo "# Skills/rules NOT listed here are project-specific and preserved across syncs."
-  echo "type=$TYPE"
+  echo "# What gets installed is chosen in .claude/skills.conf."
   for name in "${INSTALLED_SKILLS[@]}"; do echo "skill:$name"; done
   for rule in "${INSTALLED_CLAUDE_RULES[@]}"; do echo "claude-rule:$rule"; done
-  for rule in "${INSTALLED_RULES[@]}"; do echo "rule:$rule"; done
 } > "$MANIFEST"
 
-echo "Installed ${#INSTALLED_SKILLS[@]} skills + ${#INSTALLED_CLAUDE_RULES[@]} rules + ${#INSTALLED_RULES[@]} Cursor pointers into $PROJECT_DIR"
-echo "Manifest: $MANIFEST"
+# --- keep synced files out of git ------------------------------------------
+# Each folder gets a generated .gitignore naming what the sync put there, plus
+# itself, so a sync never dirties the tree and a fresh clone has nothing to
+# ignore until its first sync fills the folder in. Project-specific files in
+# the same folders are not listed and stay committable.
+write_ignore() {
+  local dir="$1"; shift
+  {
+    echo "# Generated by fosh-labs/skills. Synced skills/rules are not committed —"
+    echo "# every new Claude Code session re-syncs them. Files not listed here are"
+    echo "# project-specific and belong in git."
+    echo ".gitignore"
+    for e in "$@"; do echo "/$e"; done
+  } > "$dir/.gitignore"
+}
+write_ignore "$CLAUDE_SKILLS" .managed ${INSTALLED_SKILLS[@]+"${INSTALLED_SKILLS[@]}"}
+write_ignore "$CLAUDE_RULES"  ${INSTALLED_CLAUDE_RULES[@]+"${INSTALLED_CLAUDE_RULES[@]}"}
+
+# MIGRATION (remove once every project synced once, 2026-12): syncs before this
+# one committed the files; take them out of the index once. Old Cursor pointers
+# are untracked too, since their files are gone.
+UNTRACKED=0
+if git -C "$PROJECT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  managed_paths=(.claude/skills/.managed .claude/skills/.gitignore .claude/rules/.gitignore .cursor/rules/.gitignore)
+  for name in ${INSTALLED_SKILLS[@]+"${INSTALLED_SKILLS[@]}"};             do managed_paths+=(".claude/skills/$name"); done
+  for name in ${INSTALLED_CLAUDE_RULES[@]+"${INSTALLED_CLAUDE_RULES[@]}"}; do managed_paths+=(".claude/rules/$name"); done
+  for name in ${OLD_CURSOR[@]+"${OLD_CURSOR[@]}"};                         do managed_paths+=(".cursor/rules/$name"); done
+  tracked="$(git -C "$PROJECT_DIR" ls-files -z -- "${managed_paths[@]}" 2>/dev/null | tr '\0' '\n' || true)"
+  if [[ -n "$tracked" ]]; then
+    UNTRACKED="$(printf '%s\n' "$tracked" | grep -c .)"
+    printf '%s\n' "$tracked" | tr '\n' '\0' | xargs -0 git -C "$PROJECT_DIR" rm --cached -q --
+  fi
+fi
+
+# --- session-start hook: re-sync when a Claude Code session starts --------
+# The hook runs `make update_skills` quietly, with ssh that never prompts and
+# gives up fast when offline, so a session never waits on it for long.
+HOOK_INSTALLED=""
+install_session_hook() {
+  local cmd='SKILLS_QUIET=1 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=5" make -s -C "$CLAUDE_PROJECT_DIR" update_skills'
+  [[ -f "$SETTINGS" ]] && grep -qF 'update_skills' "$SETTINGS" && return 0
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "  warning: python3 not found — add the SessionStart hook to $SETTINGS by hand (see the skills README)" >&2
+    return 0
+  fi
+  python3 - "$SETTINGS" "$cmd" <<'PY'
+import json, os, sys
+path, cmd = sys.argv[1], sys.argv[2]
+data = {}
+if os.path.exists(path):
+    with open(path) as f:
+        data = json.load(f)
+data.setdefault("hooks", {}).setdefault("SessionStart", []).append(
+    {"matcher": "startup", "hooks": [{"type": "command", "command": cmd, "timeout": 30}]}
+)
+with open(path, "w") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+PY
+  HOOK_INSTALLED=1
+}
+[[ "$AUTOSYNC" == "off" ]] || install_session_hook
+
+# --- report ---------------------------------------------------------------
+AFTER="$(tree_hash)"
+counts="$TYPE: ${#INSTALLED_SKILLS[@]} skills, ${#INSTALLED_CLAUDE_RULES[@]} rules"
+if [[ -n "$QUIET" ]]; then
+  if [[ "$BEFORE" == "$AFTER" ]]; then
+    echo "skills: up to date ($counts)"
+  else
+    echo "skills: updated ($counts)"
+  fi
+  [[ "$UNTRACKED" == 0 ]]    || echo "skills: untracked $UNTRACKED synced files an earlier sync committed (staged as deletions) — commit that once; synced files are gitignored from now on"
+  [[ -z "$CONF_CREATED" ]]   || echo "skills: created .claude/skills.conf (type $TYPE) — edit it to opt skills in or out"
+  [[ -z "$HOOK_INSTALLED" ]] || echo "skills: added a SessionStart hook to .claude/settings.json — new sessions now sync on their own"
+else
+  echo "Installed ${#INSTALLED_SKILLS[@]} skills + ${#INSTALLED_CLAUDE_RULES[@]} rules into $PROJECT_DIR"
+  echo "Manifest: $MANIFEST (synced files are gitignored; project-specific ones in the same folders are not)"
+  [[ "$UNTRACKED" == 0 ]]    || echo "Untracked $UNTRACKED synced files an earlier sync committed (staged as deletions) — commit that once"
+  [[ -z "$CONF_CREATED" ]]   || echo "Created $CONF (type $TYPE) — edit it to opt skills in or out"
+  [[ -z "$HOOK_INSTALLED" ]] || echo "Added a SessionStart hook to $SETTINGS — new Claude Code sessions now run this sync on their own"
+fi

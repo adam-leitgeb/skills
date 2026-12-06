@@ -5,8 +5,7 @@ description: Use when adding or renaming a skill/rule CATEGORY (a folder under s
 
 # Maintaining the skills repo
 
-This repo is the source of truth for fosh-labs Claude Code skills and rules and
-the generated Cursor rules. A skill (a workflow) is a folder
+This repo is the source of truth for fosh-labs Claude Code skills and rules. A skill (a workflow) is a folder
 `skills/<category>/<name>/SKILL.md`; a rule (a convention) is a file
 `rules/<category>/<name>.md`. A **category** is a path that exists under `skills/`,
 `rules/`, or both (e.g. `engineering/kmp`, `engineering/common`, `productivity`).
@@ -33,11 +32,14 @@ read.
   in `README.md`.
 - **New / renamed project type**: add it to `project-types.conf`, and update the
   README's type list and table (the type names appear in a couple of places).
+  A project names its type in its own `.claude/skills.conf`, so renaming a type
+  breaks every project still on the old name: their next sync stops with
+  `unknown type`. Keep the old name as an alias line, or update those projects.
 
 ## Always
 
-Never hand-edit a generated `.cursor/rules/*.mdc` in a consuming project — edit
-the `SKILL.md` here; the sync regenerates the pointers.
+Never edit a synced copy in a consuming project — edit the file here; the next
+session's sync overwrites the copy.
 
 ## Verify before committing
 
