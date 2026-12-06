@@ -5,7 +5,8 @@ description: Use when adding or renaming a skill/rule CATEGORY (a folder under s
 
 # Maintaining the skills repo
 
-This repo is the source of truth for fosh-labs Claude Code skills and rules. A skill (a workflow) is a folder
+This repo is the source of truth for the Claude Code skills and rules its projects
+sync. A skill (a workflow) is a folder
 `skills/<category>/<name>/SKILL.md`; a rule (a convention) is a file
 `rules/<category>/<name>.md`. A **category** is a path that exists under `skills/`,
 `rules/`, or both (e.g. `engineering/kmp`, `engineering/common`, `productivity`).
