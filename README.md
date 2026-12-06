@@ -10,22 +10,25 @@ verbatim copies that re-sync at the start of every session.
 ```
 skills/                # workflows you invoke, grouped by category (Mat Pocock style)
   engineering/         #   dev workflows, grouped by domain:
-    common/            #     universal (git-commit) — every type
+    common/            #     universal (git-commit, build-ticket)
     kmp/               #     Kotlin Multiplatform: shared / Android / cross-platform
-    ios/               #     SwiftUI / iOS / watchOS (shared by kmp + ios types)
-    ios-only/          #     iOS-only (e.g. .xcstrings localization) — ios type only
+    ios/               #     SwiftUI / iOS / watchOS, shared by the kmp and ios types
+    ios-only/          #     iOS-only (e.g. .xcstrings localization)
     backend/           #     Go services
-  productivity/        #   platform-agnostic helpers (grilling, handoff) — every type
+  productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow)
 rules/                 # conventions that apply on their own, same categories
   engineering/
     common/            #     code-comments (every session), ui-conventions
     kmp/               #     kotlin-multiplatform-architecture, kmp-viewmodel-state
     ios/               #     ios-swiftui-patterns, swift-code-style
     backend/           #     go-naming, tailwind-plus-ui
-project-types.conf     # project type -> categories mapping
+project-types.conf     # project type -> categories: the one place this is defined
 scripts/
   update-skills.sh     # the sync worker (clone-free; run against a project)
+  check.sh             # repo lint: every category mapped, frontmatter valid, sync runs
+Makefile               # `make check`
 Makefile.template      # the `update_skills` target projects copy in
+.github/workflows/     # runs `make check` on every pull request
 ```
 
 ## Skills vs rules
@@ -137,20 +140,21 @@ the block above by hand. To opt a project out, set `autosync: off` in
 
 ## Project types
 
-Defined in `project-types.conf` — a type maps to a list of categories:
+A type is a named list of categories, defined once in `project-types.conf`
+(`kmp`, `backend`, `ios`, `other` today, each with a comment on what it is for).
+The README does not repeat the mapping; open that file to see what a type gets, and
+edit it to add a type, add a category or remix the mapping. The next sync picks it up.
 
-| Type | Categories | Notes |
-|------|------------|-------|
-| `kmp` | common + productivity + kmp + ios | KMP spans both platforms → everything except backend. Localizes via `localization-kmp` (in `engineering/kmp`); excludes `ios-only` |
-| `backend` | common + productivity + backend | Go services → no mobile rules |
-| `ios` | common + productivity + ios + ios-only | iOS / watchOS-only app; `ios-only` carries the `.xcstrings` localization skill |
-| `other` | common + productivity | universal only |
+## Maintaining this repo
 
-Category names above are shorthand for their paths under `skills/` and `rules/` —
-`common` is `engineering/common`, `kmp` is `engineering/kmp`, etc.
-`engineering/common` and `productivity` are included in every type.
-
-Edit that file to add a type or remix the mapping; the next sync picks it up.
+Adding or changing a skill or rule inside an existing category needs nothing else;
+the sync globs the category. A **new category** (a new folder under `skills/` or
+`rules/`) must be mapped to at least one type in `project-types.conf`, or it is
+never installed anywhere. `make check` catches that, along with broken frontmatter,
+and runs the sync once per type into a throwaway folder; the workflow in
+`.github/workflows/` runs the same check on every pull request. The rule in
+`.claude/rules/maintaining-skills.md` is in context whenever a session touches
+these files.
 
 ## What goes in git
 
