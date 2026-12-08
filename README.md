@@ -8,20 +8,17 @@ verbatim copies that re-sync at the start of every session.
 ## Layout
 
 ```
-skills/                # workflows you invoke, grouped by category (Mat Pocock style)
-  engineering/         #   dev workflows, grouped by domain:
-    common/            #     build-ticket
-    kmp/               #     new-kmp-feature
-    ios/               #     qa, shared by the kmp and ios types
-    backend/           #     Go services
+skills/                # workflows you invoke, grouped by category
+  common/              #   every dev project: build-ticket
+  kmp/                 #   Kotlin Multiplatform: new-kmp-feature
+  mobile/              #   anything shipping a mobile app: qa
   productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow)
 rules/                 # conventions that apply on their own, same categories
-  engineering/
-    common/            #     code-comments, git-commit (every session), ui-conventions
-    kmp/               #     kotlin-multiplatform-architecture, kmp-viewmodel-state,
-                       #     localization-kmp, android-compose-patterns, ...
-    ios/               #     ios-swiftui-patterns, swift-code-style
-    backend/           #     go-naming, tailwind-plus-ui
+  common/              #   code-comments, git-commit (every session), ui-conventions
+  kmp/                 #   kotlin-multiplatform-architecture, kmp-viewmodel-state,
+                       #   localization-kmp, android-compose-patterns, ...
+  mobile/              #   ios-swiftui-patterns, swift-code-style
+  backend/             #   go-naming, tailwind-plus-ui
 project-types.conf     # project type -> categories: the one place this is defined
 scripts/
   update-skills.sh     # the sync worker (clone-free; run against a project)
@@ -127,7 +124,7 @@ The first sync adds this to the project's `.claude/settings.json`:
 
 Every new Claude Code session (matcher `startup`: not on resume, clear or
 compact) runs `make update_skills` before the first prompt. `SKILLS_QUIET=1`
-makes the script print one line — `skills: up to date (kmp: 12 skills, 7 rules)`
+makes the script print one line — `skills: up to date (kmp: 8 skills, 12 rules)`
 or `skills: updated (...)` — which lands in the session's context. Synced files
 are gitignored, so a sync never dirties the tree. ssh runs in batch mode (never
 prompts for a passphrase) and gives up after 5 s offline; the hook times out
