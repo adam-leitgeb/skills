@@ -13,7 +13,6 @@ skills/                # workflows you invoke, grouped by category (Mat Pocock s
     common/            #     universal (git-commit, build-ticket)
     kmp/               #     Kotlin Multiplatform: shared / Android / cross-platform
     ios/               #     SwiftUI / iOS / watchOS, shared by the kmp and ios types
-    ios-only/          #     iOS-only (e.g. .xcstrings localization)
     backend/           #     Go services
   productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow)
 rules/                 # conventions that apply on their own, same categories
@@ -85,7 +84,7 @@ What a project receives is decided by this file, not by arguments:
 
 ```
 type: kmp
-exclude: watch-os-support-kmp rename-template
+exclude: android-unittest-structure
 include: localization
 ```
 
