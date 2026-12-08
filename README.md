@@ -10,15 +10,16 @@ verbatim copies that re-sync at the start of every session.
 ```
 skills/                # workflows you invoke, grouped by category (Mat Pocock style)
   engineering/         #   dev workflows, grouped by domain:
-    common/            #     universal (git-commit, build-ticket)
-    kmp/               #     Kotlin Multiplatform: shared / Android / cross-platform
-    ios/               #     SwiftUI / iOS / watchOS, shared by the kmp and ios types
+    common/            #     build-ticket
+    kmp/               #     new-kmp-feature, new-kmp-feature-shared-only
+    ios/               #     qa, shared by the kmp and ios types
     backend/           #     Go services
   productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow)
 rules/                 # conventions that apply on their own, same categories
   engineering/
-    common/            #     code-comments (every session), ui-conventions
-    kmp/               #     kotlin-multiplatform-architecture, kmp-viewmodel-state
+    common/            #     code-comments, git-commit (every session), ui-conventions
+    kmp/               #     kotlin-multiplatform-architecture, kmp-viewmodel-state,
+                       #     localization-kmp, android-compose-patterns, ...
     ios/               #     ios-swiftui-patterns, swift-code-style
     backend/           #     go-naming, tailwind-plus-ui
 project-types.conf     # project type -> categories: the one place this is defined

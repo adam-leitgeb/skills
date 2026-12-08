@@ -76,7 +76,7 @@ needs it, or when several features do.
 ### Package Naming
 - **Always use the project's own root package** (reverse-domain notation) — read it
   from any existing source file; never hardcode a vendor package. Throughout these
-  skills `{package}` stands in for that actual root.
+  rules and skills `{package}` stands in for that actual root.
 - Feature packages should use snake_case (e.g., `country_list`)
 - Class names should use PascalCase
 

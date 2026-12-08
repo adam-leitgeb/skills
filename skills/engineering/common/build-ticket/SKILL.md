@@ -30,8 +30,8 @@ effort, whether to merge.
 ## 2. Build
 
 - Branch from the default branch. Build the whole ticket: on a KMP project that is
-  shared + iOS + Android unless the invocation says otherwise. Commit per phase, with
-  `git-commit`.
+  shared + iOS + Android unless the invocation says otherwise. Commit per phase, following
+  the `git-commit` rule.
 - The project's build and unit tests pass before you go on.
 - Open the PR now, so CI runs while you review and test: Conventional Commit title,
   a body that says what was built, what you decided where the ticket left it open,

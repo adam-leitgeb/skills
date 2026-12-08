@@ -25,15 +25,15 @@ better move. Everything else holds to the no-comments default: the contract
 must be clear from signature and naming, and a doc comment is justified only
 where it genuinely can't be.
 
-Outside this rule's scope — keep writing these where other skills call for them:
+Outside this rule's scope — keep writing these where other skills or rules call for them:
 
 - `// MARK: -` section markers — organization, not commentary.
 - `TODO` markers a scaffolding workflow plants deliberately (`new-kmp-feature`,
   `new-kmp-feature-shared-only`) — work-tracking, resolved before hand-off.
 - Machine-directive and provenance comments: generated-file headers
   (`// GENERATED — do not edit`), lint suppressions, license headers.
-- A rationale another skill explicitly requires, e.g. the test-placement doc
+- A rationale another rule explicitly requires, e.g. the test-placement doc
   comment in `android-unittest-structure`.
 
-Code snippets inside these skills annotate for teaching. Don't copy their
+Code snippets inside these skills and rules annotate for teaching. Don't copy their
 comments into real code unless they mark a justified *why*.

@@ -7,7 +7,10 @@ paths:
 # UI Conventions
 
 The naming and organization rules that apply to both platforms — one home,
-pointed at from the platform skills.
+pointed at from the platform rules.
+
+User-facing copy is never a literal in Kotlin or Swift: author it in
+`localization.json` and call the generated `XxxStrings` accessor (`localization-kmp`).
 
 ## View & Screen Naming
 
@@ -49,4 +52,4 @@ set for the file's kind and split further when the file earns it:
   earned.
 - **Repositories**: `Properties`, `Methods`.
 - **Compose screens ported from iOS**: mirror the iOS file's sections
-  (`android-implementation-from-ios`).
+  (`android-compose-patterns`).
