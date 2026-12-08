@@ -53,7 +53,12 @@ fi
 say() { [[ -n "$QUIET" ]] || echo "$@"; }
 
 available_types() { grep -vE '^[[:space:]]*#|^[[:space:]]*$' "$TYPES_CONF" | sed -E 's/:.*//' | tr -d ' '; }
-categories_for()  { grep -E "^[[:space:]]*$1[[:space:]]*:" "$TYPES_CONF" | sed -E 's/^[^:]*:[[:space:]]*//'; }
+categories_for()  { { grep -E "^[[:space:]]*$1[[:space:]]*:" "$TYPES_CONF" || true; } | sed -E 's/^[^:]*:[[:space:]]*//'; }
+# known_type <type>: fails loudly on a type project-types.conf does not define.
+known_type() {
+  [[ -n "$1" && -n "$(categories_for "$1")" ]] \
+    || { echo "unknown type '$1' (have: $(available_types | paste -sd' ' -))" >&2; return 1; }
+}
 
 CLAUDE_DIR="$PROJECT_DIR/.claude"
 CLAUDE_SKILLS="$CLAUDE_DIR/skills"
@@ -93,12 +98,17 @@ write_conf() {
 
 CONF_CREATED=""
 if [[ -n "$TYPE" ]]; then
+  known_type "$TYPE" || exit 1          # validate before anything is written
   if [[ -f "$CONF" ]]; then
-    # keep the user's include/exclude lines, swap the type
+    # keep the user's include/exclude lines, swap the type (first `type:` line
+    # wins; any further ones are dropped)
     tmp_conf="$(mktemp)"
-    sed -E "s/^([[:space:]]*type[[:space:]]*:).*/\1 $TYPE/" "$CONF" > "$tmp_conf"
-    grep -qE '^[[:space:]]*type[[:space:]]*:' "$tmp_conf" || echo "type: $TYPE" >> "$tmp_conf"
-    mv "$tmp_conf" "$CONF"
+    awk -v t="$TYPE" '
+      /^[[:space:]]*type[[:space:]]*:/ { if (!done) { print "type: " t; done=1 }; next }
+      { print }
+      END { if (!done) print "type: " t }
+    ' "$CONF" > "$tmp_conf"
+    cat "$tmp_conf" > "$CONF"; rm -f "$tmp_conf"   # keep the conf's own file mode
   else
     write_conf "$TYPE"; CONF_CREATED=1
   fi
@@ -107,12 +117,14 @@ elif [[ ! -f "$CONF" ]]; then
   # before skills.conf existed recorded their type in the manifest.
   if [[ -f "$MANIFEST" ]] && grep -q '^type=' "$MANIFEST"; then
     TYPE="$(sed -n 's/^type=//p' "$MANIFEST" | head -1)"
+    known_type "$TYPE" || exit 1
     write_conf "$TYPE"; CONF_CREATED=1
   elif [[ -z "$QUIET" ]] && { : </dev/tty; } 2>/dev/null; then
     echo "Project: $PROJECT_DIR"
     echo "Available types: $(available_types | paste -sd' ' -)"
     printf "Project type? " > /dev/tty
     read -r TYPE < /dev/tty
+    known_type "$TYPE" || exit 1
     write_conf "$TYPE"; CONF_CREATED=1
   else
     echo "skills: no $CONF — run \`make update_skills TYPE=<$(available_types | paste -sd'|' -)>\` once" >&2
@@ -120,10 +132,13 @@ elif [[ ! -f "$CONF" ]]; then
   fi
 fi
 
-TYPE="$(conf_get type | tr -d ' ')"
+TYPES_IN_CONF="$(conf_get type)"
+TYPE="$(echo "$TYPES_IN_CONF" | awk '{print $1}')"
 [[ -n "$TYPE" ]] || { echo "$CONF has no \`type:\` line" >&2; exit 1; }
+[[ "$(echo "$TYPES_IN_CONF" | wc -w | tr -d ' ')" == 1 ]] \
+  || echo "  warning: $CONF has more than one type — using '$TYPE', fix the file" >&2
 CATEGORIES="$(categories_for "$TYPE")"
-[[ -n "$CATEGORIES" ]] || { echo "unknown type '$TYPE' in $CONF (have: $(available_types | paste -sd', ' -))" >&2; exit 1; }
+[[ -n "$CATEGORIES" ]] || { echo "unknown type '$TYPE' in $CONF (have: $(available_types | paste -sd' ' -))" >&2; exit 1; }
 INCLUDE="$(conf_get include)"
 EXCLUDE="$(conf_get exclude)"
 AUTOSYNC="$(conf_get autosync | tr -d ' ')"
@@ -145,23 +160,23 @@ BEFORE="$(tree_hash)"
 # MIGRATION (remove once every project synced once, 2026-12): `rule:` entries
 # are the Cursor pointers older syncs generated; they are removed for good, and
 # the leftover .cursor/rules/ folder goes when it is empty.
-declare -a OLD_CURSOR=()
+# PREVIOUSLY_MANAGED collects every path an earlier sync owned (project-relative),
+# so the git migration below can untrack them even when they are not reinstalled.
+declare -a PREVIOUSLY_MANAGED=()
 if [[ -f "$MANIFEST" ]]; then
   while IFS= read -r line; do
     name="${line#*:}"
     [[ -n "$name" && "$name" != */* ]] || continue   # never rm a whole directory
     case "$line" in
-      skill:*)       rm -rf "${CLAUDE_SKILLS:?}/$name" ;;
-      claude-rule:*) rm -f  "${CLAUDE_RULES:?}/$name" ;;
-      rule:*)        rm -f  "${CURSOR_RULES:?}/$name"; OLD_CURSOR+=("$name") ;;
+      skill:*)       rm -rf "${CLAUDE_SKILLS:?}/$name"; PREVIOUSLY_MANAGED+=(".claude/skills/$name") ;;
+      claude-rule:*) rm -f  "${CLAUDE_RULES:?}/$name";  PREVIOUSLY_MANAGED+=(".claude/rules/$name") ;;
+      rule:*)        rm -f  "${CURSOR_RULES:?}/$name";  PREVIOUSLY_MANAGED+=(".cursor/rules/$name") ;;
     esac
   done < "$MANIFEST"
   rm -f "$MANIFEST"
 fi
-if [[ -d "$CURSOR_RULES" ]]; then
-  rm -f "$CURSOR_RULES/.gitignore"
-  { rmdir "$CURSOR_RULES" && rmdir "$PROJECT_DIR/.cursor"; } 2>/dev/null || true
-fi
+# Only the pointers above were the sync's; anything else in .cursor/ is the user's.
+{ rmdir "$CURSOR_RULES" && rmdir "$PROJECT_DIR/.cursor"; } 2>/dev/null || true
 
 mkdir -p "$CLAUDE_SKILLS" "$CLAUDE_RULES"
 
@@ -170,6 +185,10 @@ get_globs() {
   awk '
     NR==1 && /^---[[:space:]]*$/ { fm=1; next }
     fm && /^---[[:space:]]*$/    { exit }
+    fm && /^paths:[[:space:]]*\[.*\][[:space:]]*$/ {      # inline list: paths: ["a", "b"]
+      v=$0; sub(/^paths:[[:space:]]*\[/,"",v); sub(/\][[:space:]]*$/,"",v)
+      gsub(/["'\''[:space:]]/,"",v); g=v; exit
+    }
     fm && /^paths:[[:space:]]*$/ { inp=1; next }
     inp && /^[[:space:]]+-/ {
       v=$0; sub(/^[[:space:]]*-[[:space:]]*/,"",v); gsub(/"/,"",v); gsub(/[[:space:]]+$/,"",v)
@@ -255,7 +274,7 @@ done
   echo "context whenever a matching file is read; when a skill points you to one by name"
   echo "and it is not in context yet, read it before writing:"
   echo ""
-  for rule in "${INSTALLED_CLAUDE_RULES[@]}"; do
+  for rule in ${INSTALLED_CLAUDE_RULES[@]+"${INSTALLED_CLAUDE_RULES[@]}"}; do
     echo "- \`${rule%.md}\` — \`.claude/rules/$rule\`"
   done
 } > "$CLAUDE_RULES/$RULES_INDEX"
@@ -266,8 +285,9 @@ INSTALLED_CLAUDE_RULES+=("$RULES_INDEX")
   echo "# Managed by fosh-labs/skills — do not edit by hand."
   echo "# Skills/rules NOT listed here are project-specific and preserved across syncs."
   echo "# What gets installed is chosen in .claude/skills.conf."
-  for name in "${INSTALLED_SKILLS[@]}"; do echo "skill:$name"; done
-  for rule in "${INSTALLED_CLAUDE_RULES[@]}"; do echo "claude-rule:$rule"; done
+  # `${arr[@]+"${arr[@]}"}`: an empty array is a `set -u` error in macOS's bash 3.2
+  for name in ${INSTALLED_SKILLS[@]+"${INSTALLED_SKILLS[@]}"};             do echo "skill:$name"; done
+  for rule in ${INSTALLED_CLAUDE_RULES[@]+"${INSTALLED_CLAUDE_RULES[@]}"}; do echo "claude-rule:$rule"; done
 } > "$MANIFEST"
 
 # --- keep synced files out of git ------------------------------------------
@@ -289,14 +309,15 @@ write_ignore "$CLAUDE_SKILLS" .managed ${INSTALLED_SKILLS[@]+"${INSTALLED_SKILLS
 write_ignore "$CLAUDE_RULES"  ${INSTALLED_CLAUDE_RULES[@]+"${INSTALLED_CLAUDE_RULES[@]}"}
 
 # MIGRATION (remove once every project synced once, 2026-12): syncs before this
-# one committed the files; take them out of the index once. Old Cursor pointers
-# are untracked too, since their files are gone.
+# one committed the files; take them out of the index once: what this run
+# installed and everything the old manifest listed (Cursor pointers, skills no
+# longer installed), whose files are gone now.
 UNTRACKED=0
 if git -C "$PROJECT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  managed_paths=(.claude/skills/.managed .claude/skills/.gitignore .claude/rules/.gitignore .cursor/rules/.gitignore)
+  managed_paths=(.claude/skills/.managed .claude/skills/.gitignore .claude/rules/.gitignore)
   for name in ${INSTALLED_SKILLS[@]+"${INSTALLED_SKILLS[@]}"};             do managed_paths+=(".claude/skills/$name"); done
   for name in ${INSTALLED_CLAUDE_RULES[@]+"${INSTALLED_CLAUDE_RULES[@]}"}; do managed_paths+=(".claude/rules/$name"); done
-  for name in ${OLD_CURSOR[@]+"${OLD_CURSOR[@]}"};                         do managed_paths+=(".cursor/rules/$name"); done
+  for path in ${PREVIOUSLY_MANAGED[@]+"${PREVIOUSLY_MANAGED[@]}"};         do managed_paths+=("$path"); done
   tracked="$(git -C "$PROJECT_DIR" ls-files -z -- "${managed_paths[@]}" 2>/dev/null | tr '\0' '\n' || true)"
   if [[ -n "$tracked" ]]; then
     UNTRACKED="$(printf '%s\n' "$tracked" | grep -c .)"
@@ -310,26 +331,51 @@ fi
 HOOK_INSTALLED=""
 install_session_hook() {
   local cmd='SKILLS_QUIET=1 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=5" make -s -C "$CLAUDE_PROJECT_DIR" update_skills'
-  [[ -f "$SETTINGS" ]] && grep -qF 'update_skills' "$SETTINGS" && return 0
+  # The hook calls `make update_skills`, so it only makes sense where that target exists.
+  if ! make -n -C "$PROJECT_DIR" update_skills >/dev/null 2>&1; then
+    say "  (no \`update_skills\` target in $PROJECT_DIR/Makefile — SessionStart hook not installed)"
+    return 0
+  fi
   if ! command -v python3 >/dev/null 2>&1; then
     echo "  warning: python3 not found — add the SessionStart hook to $SETTINGS by hand (see the skills README)" >&2
     return 0
   fi
-  python3 - "$SETTINGS" "$cmd" <<'PY'
+  # Exit codes: 0 installed, 3 a SessionStart hook running update_skills is already there,
+  # 4 settings.json could not be parsed (left untouched).
+  local rc=0
+  python3 - "$SETTINGS" "$cmd" <<'PY' || rc=$?
 import json, os, sys
 path, cmd = sys.argv[1], sys.argv[2]
 data = {}
-if os.path.exists(path):
-    with open(path) as f:
-        data = json.load(f)
-data.setdefault("hooks", {}).setdefault("SessionStart", []).append(
-    {"matcher": "startup", "hooks": [{"type": "command", "command": cmd, "timeout": 30}]}
-)
+if os.path.exists(path) and os.path.getsize(path) > 0:
+    try:
+        with open(path) as f:
+            data = json.load(f)
+    except (ValueError, OSError) as e:
+        print(f"  warning: {path} is not valid JSON ({e}) — add the SessionStart hook by hand (see the skills README)", file=sys.stderr)
+        sys.exit(4)
+if not isinstance(data, dict):
+    print(f"  warning: {path} is not a JSON object — add the SessionStart hook by hand (see the skills README)", file=sys.stderr)
+    sys.exit(4)
+hooks = data.setdefault("hooks", {})
+starts = hooks.setdefault("SessionStart", []) if isinstance(hooks, dict) else None
+if not isinstance(starts, list):
+    print(f"  warning: {path} has an unexpected hooks section — add the SessionStart hook by hand (see the skills README)", file=sys.stderr)
+    sys.exit(4)
+for entry in starts:
+    for h in (entry.get("hooks", []) if isinstance(entry, dict) else []):
+        if isinstance(h, dict) and "update_skills" in str(h.get("command", "")):
+            sys.exit(3)   # a hand-written or earlier hook already re-syncs; leave it alone
+starts.append({"matcher": "startup", "hooks": [{"type": "command", "command": cmd, "timeout": 30}]})
 with open(path, "w") as f:
     json.dump(data, f, indent=2)
     f.write("\n")
 PY
-  HOOK_INSTALLED=1
+  case "$rc" in
+    0) HOOK_INSTALLED=1 ;;
+    3|4) ;;
+    *) echo "  warning: could not update $SETTINGS (python3 exited $rc) — add the SessionStart hook by hand" >&2 ;;
+  esac
 }
 [[ "$AUTOSYNC" == "off" ]] || install_session_hook
 

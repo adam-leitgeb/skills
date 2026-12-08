@@ -60,6 +60,7 @@ get_globs() {
   awk '
     NR==1 && /^---[[:space:]]*$/ { fm=1; next }
     fm && /^---[[:space:]]*$/    { exit }
+    fm && /^paths:[[:space:]]*\[.*\][[:space:]]*$/ { g="x"; exit }   # inline list: paths: ["a"]
     fm && /^paths:[[:space:]]*$/ { inp=1; next }
     inp && /^[[:space:]]+-/ { g=g "x"; next }
     inp && /^[^[:space:]]/ { exit }
@@ -86,6 +87,7 @@ done < <(find rules -mindepth 2 -name '*.md' | LC_ALL=C sort)
 # --- the sync itself ---------------------------------------------------------
 for t in $(types); do
   tmp="$(mktemp -d)"
+  cp Makefile.template "$tmp/Makefile"   # a real project has the target, so the hook install runs too
   if out="$(bash scripts/update-skills.sh --quiet --type "$t" --project "$tmp" </dev/null 2>&1)"; then
     skills_n="$(find "$tmp/.claude/skills" -name SKILL.md | wc -l | tr -d ' ')"
     rules_n="$(find "$tmp/.claude/rules" -name '*.md' | wc -l | tr -d ' ')"
