@@ -29,7 +29,7 @@ lives in its own rule, so each convention has one home:
 - **Shared-only**: the user passes `shared-only` in the argument (or says so) and
   usually attaches screenshots of the frames. Build all of the shared code from them
   and stop at placeholder iOS/Android views; the real UI lands later from the same
-  frames. §1–§5 still apply; the *Shared-only mode* section at the end is the delta.
+  frames. §1–§5 still apply; the *Shared-only mode* section after §5 is the delta.
   This mode is the user's call — never pick it yourself.
 
 ## 📋 Prerequisites
@@ -42,6 +42,8 @@ Before starting, decide on:
 - **Feature display name** (`{FeatureName}`): PascalCase of the **full** feature name,
   role suffix included — `event_list` → `EventList`, `payment_method_create` →
   `PaymentMethodCreate`. Every `{FeatureName}…` derivation below uses it.
+- **Feature camelCase name** (`{featureName}`): `eventList`, `paymentMethodCreate` —
+  the DI module, the Koin property and the Swift scene case.
 - **Package path**: `{package}.features.{feature_name}` — `{package}` is a placeholder
   for **the project's own root package**; read it from any existing source file and use
   it verbatim (never a hardcoded vendor package).
@@ -66,6 +68,8 @@ Before starting, decide on:
   - [ ] Extend `BaseViewModel<UiState>` if the screen does not navigate; extend `NavigationViewModel<UiState>` if it uses `navigate()` / `NavigationState`
   - [ ] Add nested `UiState : ViewModelState`
   - [ ] Implement `onAppear()` and the screen's `onXxx()` actions
+  - [ ] Expose each action as a callback field on `UiState` (`val onContinueTap: () -> Unit = {}`),
+        wired once in `init` (`kmp-viewmodel-state`); views take `state` only
 
 > **Shape of `UiState` — sealed renderings vs a status field, deriving UI state
 > instead of storing flags, stale results, where errors live — is
@@ -226,7 +230,8 @@ val {featureName}Module = module {
 - [ ] Create `{FeatureName}View.swift`
   - [ ] Use `@StateViewModel` property wrapper
   - [ ] Inject ViewModel: `KoinDependencies().{featureName}ViewModel`
-  - [ ] Create private `Content` struct
+  - [ ] Create private `Content` struct; replace the template's placeholder body with the
+        real UI (`ios-swiftui-patterns`) — shared-only mode keeps the placeholder
   - [ ] Add lifecycle modifiers: `.onAppear` always; `.handleNavigation` only for a `NavigationViewModel` (see Tip 4)
   - [ ] Add preview support — the `#Preview` builds state through the `+Preview` factory from §1.2 (`.companion.previewSingle()`), never a bare `UiState(...)` initializer: a sealed `UiState` has no callable constructor, and a growing one breaks the preview on every added field
 
@@ -310,8 +315,9 @@ feature name. Compiling is the deliverable.
 
 Take the feature name from the argument; ask for it if missing. Expect screenshots
 (frames exported from Figma) alongside it — they are the spec for the presentation
-layer. If none were attached, ask whether there are any, but don't block: a described
-feature scaffolds fine, just with more `TODO`s.
+layer. If none were attached and the prose doesn't describe the screen, ask for them;
+otherwise proceed from the prose, note the missing frames in the hand-off, and expect
+more `TODO`s.
 
 **Read the frames before asking anything.** They usually settle the first question
 on their own — a control that leaves the screen means `NavigationViewModel`. Then ask
@@ -327,9 +333,10 @@ Anything else you can't infer becomes a `TODO` in the scaffold, not a question.
 
 ### How complete is "complete"
 
-- Behavior the user described or the frames show → implement it for real: a
-  `UiState` shaped per `kmp-viewmodel-state`, use cases with real bodies, repository
-  calls, the error taxonomy, `onAppear()` doing the actual load.
+- Behavior the user described → implement it for real: a `UiState` shaped per
+  `kmp-viewmodel-state`, use cases with real bodies, repository calls, the error
+  taxonomy, `onAppear()` doing the actual load. Frames settle the state shape and the
+  actions; data calls only where the prose or question 2 answers them.
 - Behavior nobody described → the `TODO`-stub templates above. Don't invent product
   decisions to fill them.
 
@@ -337,8 +344,8 @@ The point of the split is that the shared half is *finished*, not thinner. Phase
 should be writing views against a State that already holds everything they need.
 
 **Strings.** Every string the `UiState` carries needs a key in `localization.json`
-and the feature's namespace registered in `localizationNamespaces`
-(`localization-kmp`); without the entry the codegen emits no `{FeatureName}Strings`
+and the feature's namespace registered in `localizationNamespaces` in
+`shared/build.gradle.kts` (`localization-kmp`); without the entry the codegen emits no `{FeatureName}Strings`
 and the build fails. With screenshots that is most of the screen's copy, and
 `kmp-viewmodel-state` wants visible copy stored on the State with a localized
 default, so it lands in this phase. Only copy you can't read anywhere waits.
@@ -358,8 +365,9 @@ usually a second rendering, not a second screen.
   state with `previewSingle()` / `previewList()` (`state-model-preview-helpers`).
   Static copy is still a field.
 - **Controls → actions.** Every tappable element is an `on{Action}()` on the
-  ViewModel, named for what it does, not for the control (`onConfirmPayment()`, not
-  `onTapButton()`). A destination visible in another frame gets a real
+  ViewModel, exposed as a closure field on `UiState` (`onConfirmPaymentTap`) wired once
+  in `init` (`kmp-viewmodel-state`), so views take `state` only. Name it for what it
+  does, never a generic `onTapButton()`. A destination visible in another frame gets a real
   `NavigationState` case; one you can't see, a `TODO`.
 - **Ignore the pixels.** Spacing, colors, typography and asset names are phase two's
   problem; nothing about them belongs in shared code.
@@ -401,7 +409,8 @@ export but checks no Swift:
 Don't use `:shared:build` — it links release frameworks for every target and runs the
 whole test suite for nothing. If a task name doesn't resolve, read
 `settings.gradle.kts` for the module names and `shared/build.gradle.kts` for the
-target declaring `binaries.framework`.
+target declaring `binaries.framework`; a CocoaPods or XCFramework setup names the link
+task differently.
 
 Re-check two export rules here: status types sit at **top level** (nested ones
 flatten into concatenated Swift names — `kmp-viewmodel-state`, "Status"), and preview
@@ -417,8 +426,8 @@ Short, in this order:
 - **Read from the frames** — the renderings, status and actions you inferred, one line
   each, plus any ambiguity you resolved by choosing. This is the part worth checking.
 - **Created** — the shared files, by layer.
-- **Registered** — every registration site (§1.7, §2, §3.2, the `App.kt` route),
-  confirmed by name.
+- **Registered** — every registration site (§1.7, §2, §3.2, the `App.kt` route, the
+  `localizationNamespaces` entry), confirmed by name.
 - **Left open** — every `TODO` planted and copy still missing from `localization.json`.
 - **Next** — the two placeholder views to replace, by path. Phase two is
   `ios-swiftui-patterns` for the iOS screen, then `android-compose-patterns` to mirror it.
@@ -426,7 +435,7 @@ Short, in this order:
 ### Shared-only checklist
 
 - [ ] Every supplied frame accounted for — as a rendering, a status, or a deliberate skip
-- [ ] Each visible control has an `on{Action}()`; each varying element has a field
+- [ ] Each visible control has an `on{Action}()` and a matching callback field on `UiState`; each varying element has a field
 - [ ] Visible copy stored on `UiState` with keys in `localization.json`, namespace registered
 - [ ] `UiState` (or its sealed base) declares `companion object`; previews call `.companion.previewX()`
 - [ ] No spacing/color/typography leaked into shared code

@@ -23,6 +23,7 @@ struct FeatureView: View {
         Content(state: viewModel.state)
             .onAppear(perform: viewModel.onAppear)
             .handleNavigation(viewModel)   // NavigationViewModel only
+            .navigationBarHidden(true)     // screens draw their own header
     }
 }
 
@@ -53,7 +54,7 @@ private struct Content: View {
 Two-way inputs bind straight to state and an action:
 
 ```swift
-TextField("Email", text: Binding(get: { state.email }, set: state.onEmailChanged))
+TextField(state.emailPlaceholder, text: Binding(get: { state.email }, set: state.onEmailChanged))
 ```
 
 ## Errors
