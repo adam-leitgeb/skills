@@ -128,7 +128,7 @@ resolve and iOS won't build.
 
 ### Android — `composeApp/src/androidMain/.../features/{feature_name}/{FeatureName}Screen.kt`
 
-Use the `Screen` half of `android-implementation-from-ios`'s screen-structure
+Use the `Screen` half of `android-compose-patterns`'s screen-structure
 template as is, with two phase-one adjustments: drop `HandleNavigation` if the
 ViewModel is a plain `BaseViewModel`, and call this placeholder `Content` with
 only the state — drop the `onAction*` arguments the template's `Screen` wires:
@@ -212,7 +212,7 @@ Close with a short summary, not a wall of text:
 - **Next** — the two placeholder views to replace, by path.
 
 Phase two is `ios-swiftui-patterns` for the iOS screen, then
-`android-implementation-from-ios` to mirror it.
+`android-compose-patterns` to mirror it.
 
 ## Checklist
 

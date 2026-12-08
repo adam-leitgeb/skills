@@ -9,15 +9,16 @@ user-invocable: false
 This checklist guides you through creating a new feature/scene in the Kotlin Multiplatform project. Follow these steps in order to ensure all required files and integrations are created.
 
 It covers **what to create and where to register it**. What goes *inside* each piece
-lives in its own skill, so each rule has one home:
+lives in its own rule, so each convention has one home:
 
-| Topic | Skill |
+| Topic | Rule |
 |---|---|
 | Layers, naming, DI, package structure | `kotlin-multiplatform-architecture` |
 | State shape, status modelling, error handling | `kmp-viewmodel-state` |
 | Localized strings | `localization-kmp` |
 | `+Preview` state factories | `state-model-preview-helpers` |
 | SwiftUI view structure | `ios-swiftui-patterns` |
+| Compose screen structure | `android-compose-patterns` |
 | Unit tests | `android-unittest-structure` |
 | Comments and doc comments | `code-comments` |
 | View/Screen suffixes, action naming, MARK sections | `ui-conventions` |

@@ -49,4 +49,4 @@ set for the file's kind and split further when the file earns it:
   earned.
 - **Repositories**: `Properties`, `Methods`.
 - **Compose screens ported from iOS**: mirror the iOS file's sections
-  (`android-implementation-from-ios`).
+  (`android-compose-patterns`).
