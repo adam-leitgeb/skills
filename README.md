@@ -11,9 +11,10 @@ verbatim copies that re-sync at the start of every session.
 skills/                # workflows you invoke, grouped by category
   common/              #   every dev project: build-ticket
   kmp/                 #   Kotlin Multiplatform: new-kmp-feature
-  mobile/              #   anything shipping a mobile app: qa
-  productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow)
-rules/                 # conventions that apply on their own, same categories
+  mobile/              #   device QA and Swift, for kmp and ios: qa
+  productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow, ...)
+rules/                 # conventions that apply on their own; same category names,
+                       # a category may exist in only one of the two trees
   common/              #   code-comments, git-commit (every session), ui-conventions
   kmp/                 #   kotlin-multiplatform-architecture, kmp-viewmodel-state,
                        #   localization-kmp, android-compose-patterns, ...
