@@ -24,7 +24,9 @@ preview factories in a sibling `+Preview` file, so previews never hand-build sta
    helper. (Defaulted constructor parameters on the model itself,
    `val title: String = FeatureStrings.title()`, are the convention and stay.)
 2. **Separate file**: `ResultTileState.kt` has `ResultTileState+Preview.kt` beside
-   it, same package and directory.
+   it, same package and directory. A `UiState` nested in `{FeatureName}ViewModel`
+   gets `{FeatureName}UiState+Preview.kt` in the presentation package, with helpers
+   on `{FeatureName}ViewModel.UiState.Companion`.
 3. **The model declares `companion object`** (empty is fine): helpers are extensions
    on it, `fun ResultTileState.Companion.previewSingle()`. For a sealed `UiState`
    the companion sits on the sealed base, since `data object` variants cannot have
@@ -77,18 +79,20 @@ import {package}.features.result.presentation.previewSingle
 private fun ResultTilePreview() { ResultTile(state = ResultTileState.previewSingle()) }
 ```
 
-A view preview never builds a bare `UiState(...)`: a sealed `UiState` has no callable
-constructor, and a growing one breaks the preview on every added field.
-
 ## Keep previews in sync with the model
+
+A view preview never builds a bare `UiState(...)`: a sealed `UiState` has no callable
+constructor, and a growing one breaks the preview on every added field. Screen state
+reaches previews only through its factories.
 
 When a property on a State model is added, removed or renamed, update **in the same
 change**, never as a follow-up:
 
 1. every `previewSingle()` / `previewList()` / variant in its `+Preview` file, which
-   construct the model directly and will not compile otherwise;
-2. every inline `#Preview` / `@Preview` that constructs that state with named
-   arguments. A new field with no sensible default gets a representative stub.
+   construct the model directly and will not compile otherwise; a new field with no
+   sensible default gets a representative stub;
+2. any inline `#Preview` / `@Preview` that still constructs a row or tile state
+   directly. Screen `UiState` is covered by item 1.
 
 ## Migrating older `mock()` helpers
 

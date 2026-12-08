@@ -100,7 +100,7 @@ data class Content(
 
 ## One status, never a set of booleans
 
-The failure mode this skill exists to prevent: one lifecycle tracked in several
+The failure mode this rule exists to prevent: one lifecycle tracked in several
 places at once, kept consistent by hand.
 
 ```kotlin

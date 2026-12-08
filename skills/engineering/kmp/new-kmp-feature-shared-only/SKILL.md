@@ -131,7 +131,7 @@ resolve and iOS won't build.
 Use the `Screen` half of `android-compose-patterns`'s screen-structure
 template as is, with two phase-one adjustments: drop `HandleNavigation` if the
 ViewModel is a plain `BaseViewModel`, and call this placeholder `Content` with
-only the state — drop the `onAction*` arguments the template's `Screen` wires:
+only the state — drop the action callbacks the template's `Screen` wires:
 
 ```kotlin
 @Composable

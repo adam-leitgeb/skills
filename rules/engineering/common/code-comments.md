@@ -25,7 +25,7 @@ better move. Everything else holds to the no-comments default: the contract
 must be clear from signature and naming, and a doc comment is justified only
 where it genuinely can't be.
 
-Outside this rule's scope — keep writing these where other skills call for them:
+Outside this rule's scope — keep writing these where other skills or rules call for them:
 
 - `// MARK: -` section markers — organization, not commentary.
 - `TODO` markers a scaffolding workflow plants deliberately (`new-kmp-feature`,

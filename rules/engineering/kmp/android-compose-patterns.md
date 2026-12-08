@@ -1,7 +1,7 @@
 ---
 paths:
-  - "**/androidMain/**/*.kt"
   - "**/composeApp/**/*.kt"
+  - "**/*Screen.kt"
 ---
 
 # Android Compose Patterns
@@ -29,11 +29,19 @@ fun {FeatureName}Screen(navController: NavController) {
     HandleNavigation(viewModel, navController)   // NavigationViewModel only
     LaunchedEffect(Unit) { viewModel.onAppear() } // mirrors iOS .onAppear
 
-    Content(state = state, onAction = { viewModel.onAction(it) })
+    Content(
+        state = state,
+        onTapContinue = { viewModel.onTapContinue() },
+        onSelectRow = { viewModel.onSelectRow(it) },
+    )
 }
 
 @Composable
-private fun Content(state: {FeatureName}ViewModel.UiState, onAction: (String) -> Unit) {
+private fun Content(
+    state: {FeatureName}ViewModel.UiState,
+    onTapContinue: () -> Unit,
+    onSelectRow: (String) -> Unit,
+) {
     COScaffold(title = {FeatureName}Strings.title(), showBackButton = true) { padding ->
         // UI matching the iOS Content struct, using `padding`
     }
@@ -41,7 +49,8 @@ private fun Content(state: {FeatureName}ViewModel.UiState, onAction: (String) ->
 ```
 
 - Top-level `Screen`: ViewModel injection and lifecycle **only**, no `COScaffold`.
-- `Content`: holds `COScaffold` and the UI; receives `state` and callbacks as params.
+- `Content`: holds `COScaffold` and the UI; receives `state` and one callback per
+  ViewModel action, named like the action (`ui-conventions`), as params.
 - `collectAsStateWithLifecycle()`, never `collectAsState()`.
 - `HandleNavigation` is present iff the ViewModel is a `NavigationViewModel`
   (`new-kmp-feature` Tip 4), mirroring iOS `.handleNavigation`.
@@ -67,6 +76,7 @@ private fun Content(state: {FeatureName}ViewModel.UiState, onAction: (String) ->
 | `FeatureStrings.Button().confirm()` | `FeatureStrings.Button.confirm()` (no `.shared`/`()`) |
 | `.uppercased()` | `.uppercase()` |
 
+Spacing, typography, colors and icons come from these tokens, never literals.
 Design-system components and common views exist on both platforms under matching
 names; grep `library/design/views` and `common/views` before building new UI.
 `PaddingValues` cannot mix `horizontal`/`vertical` with a single edge: spell out all
