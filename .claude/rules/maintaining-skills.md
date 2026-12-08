@@ -1,0 +1,41 @@
+---
+paths:
+  - "skills/**"
+  - "rules/**"
+  - "project-types.conf"
+---
+
+# Maintaining the skills repo
+
+This repo is the source of truth for the Claude Code skills and rules its projects
+sync. A skill (a workflow) is a folder `skills/<category>/<name>/SKILL.md`; a rule
+(a convention) is a file `rules/<category>/<name>.md`. A **category** is a path
+that exists under `skills/`, `rules/`, or both (e.g. `engineering/kmp`,
+`productivity`). `project-types.conf` maps each project type to its categories, and
+`scripts/update-skills.sh` installs every skill and rule in a type's categories.
+
+## Nothing to do
+
+Adding, editing or removing a skill or rule inside an **existing** category. The
+sync globs the category, so it ships on the next sync. A skill is a `SKILL.md`
+whose `name:` equals its folder plus a `description:`; a rule is a markdown file
+with a `paths:` list of globs in a frontmatter block that starts on line 1, or no
+frontmatter at all if it must hold in every session. Which one to write is the
+README's *Skills vs rules*: a convention written as a skill is never read.
+
+## Must do
+
+- **New category** (a new folder under `skills/` or `rules/`): map it in
+  `project-types.conf` to every type that should receive it. Unmapped, it is never
+  installed anywhere. Also add the folder to the README's layout tree.
+- **New or renamed project type**: add it to `project-types.conf`. Every project
+  names its type in its own `.claude/skills.conf`, so renaming breaks the projects
+  still on the old name (their next sync stops with `unknown type`): keep the old
+  name as an alias line, or update those projects.
+
+## Before committing
+
+Run `make check`. It fails on an unmapped category, a category the conf names that
+does not exist, bad frontmatter, and a sync that fails for any type; CI runs the
+same on every pull request. Never edit a synced copy in a consuming project; edit
+the file here and the next session's sync overwrites the copy.

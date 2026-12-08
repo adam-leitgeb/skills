@@ -2,30 +2,33 @@
 
 My personal Claude Code **skills** and **rules** — the workflow helpers and coding
 conventions I reuse across my projects, both personal and under **fosh-labs** (my
-one-person studio). The files here are the single source of truth; the Cursor rules
-a project gets are generated thin pointers to them.
+one-person studio). The files here are the single source of truth; projects get
+verbatim copies that re-sync at the start of every session.
 
 ## Layout
 
 ```
 skills/                # workflows you invoke, grouped by category (Mat Pocock style)
   engineering/         #   dev workflows, grouped by domain:
-    common/            #     universal (git-commit) — every type
+    common/            #     universal (git-commit, build-ticket)
     kmp/               #     Kotlin Multiplatform: shared / Android / cross-platform
-    ios/               #     SwiftUI / iOS / watchOS (shared by kmp + ios types)
-    ios-only/          #     iOS-only (e.g. .xcstrings localization) — ios type only
+    ios/               #     SwiftUI / iOS / watchOS, shared by the kmp and ios types
+    ios-only/          #     iOS-only (e.g. .xcstrings localization)
     backend/           #     Go services
-  productivity/        #   platform-agnostic helpers (grilling, handoff) — every type
+  productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow)
 rules/                 # conventions that apply on their own, same categories
   engineering/
     common/            #     code-comments (every session), ui-conventions
     kmp/               #     kotlin-multiplatform-architecture, kmp-viewmodel-state
     ios/               #     ios-swiftui-patterns, swift-code-style
     backend/           #     go-naming, tailwind-plus-ui
-project-types.conf     # project type -> categories mapping
+project-types.conf     # project type -> categories: the one place this is defined
 scripts/
   update-skills.sh     # the sync worker (clone-free; run against a project)
+  check.sh             # repo lint: every category mapped, frontmatter valid, sync runs
+Makefile               # `make check`
 Makefile.template      # the `update_skills` target projects copy in
+.github/workflows/     # runs `make check` on every pull request
 ```
 
 ## Skills vs rules
@@ -47,53 +50,131 @@ A convention authored as a skill does not work: the model sees its description i
 list and never reads the text. That is what this split fixes.
 
 Both are written in exactly the format Claude Code reads and installed verbatim. To
-add or change one, edit the file here — never a generated `.cursor/rules/*.mdc`.
-
-Cursor gets the same conventions: every skill and rule becomes a `.cursor/rules/*.mdc`
-pointer to its file, with a rule's `paths:` as the pointer's `globs:` and
-`alwaysApply: true` for a rule that has none.
+add or change one, edit the file here — never the synced copy in a project, which
+the next session overwrites.
 
 ## Using it in a project
 
 Copy the `update_skills` target from `Makefile.template` into the project's
-Makefile (once), then:
+Makefile (once), then run it once with the project's type:
 
 ```sh
-make update_skills            # asks: kmp / backend / ios / other
-make update_skills TYPE=kmp   # non-interactive
+make update_skills TYPE=kmp   # kmp / backend / ios / other / none
 ```
 
-This clones the repo to a temp dir, installs the chosen type's skills into
+This clones the repo to a temp dir, installs the type's skills into
 `.claude/skills/` and its rules into `.claude/rules/` (plus a
-`fosh-labs-conventions.md` index the skills can point at), generates a
-`.cursor/rules/*.mdc` pointer for each plus the `claude-skills-source-of-truth.mdc`
-meta-rule, and cleans up after itself.
+`fosh-labs-conventions.md` index the skills can point at), and cleans up after
+itself. The first run also writes two files the project commits:
+
+- `.claude/skills.conf` — the project's type and its opt-ins / opt-outs
+  (see *Per-project config*).
+- a `SessionStart` hook in `.claude/settings.json` — re-syncs on every new
+  Claude Code session (see *Staying up to date*).
+
+From then on a plain `make update_skills` re-syncs; nothing is asked. `TYPE=` on a
+later run changes the type in `skills.conf` and keeps its other lines. Nothing
+the sync installs goes into git (see *What goes in git*).
 
 Point `SKILLS_REPO` at this repo
 (`SKILLS_REPO=git@github.com:adam-leitgeb/skills.git`), or at a local clone for testing.
 
+## Per-project config: `.claude/skills.conf`
+
+What a project receives is decided by this file, not by arguments:
+
+```
+type: kmp
+exclude: watch-os-support-kmp rename-template
+include: localization
+```
+
+- `type:` — one of the types in `project-types.conf`; picks the categories.
+  `none` picks nothing, so `include:` alone defines the set.
+- `exclude:` — skill or rule names from those categories the project does not
+  want. A name that nothing in the type matches prints a warning (typo guard).
+- `include:` — names from any other category the project wants anyway; the sync
+  finds them by name across the whole repo.
+- `autosync: off` — do not install the session-start hook (default: on).
+
+Names are the skill folder / rule file names. Several per line, or repeat a key;
+`#` starts a comment line. The sync creates the file on the first run (from
+`TYPE=`, or from the type a pre-`skills.conf` manifest recorded, or by asking in
+a terminal). Edit it, re-run, done.
+
+## Staying up to date
+
+The first sync adds this to the project's `.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "SKILLS_QUIET=1 GIT_SSH_COMMAND=\"ssh -o BatchMode=yes -o ConnectTimeout=5\" make -s -C \"$CLAUDE_PROJECT_DIR\" update_skills",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Every new Claude Code session (matcher `startup`: not on resume, clear or
+compact) runs `make update_skills` before the first prompt. `SKILLS_QUIET=1`
+makes the script print one line — `skills: up to date (kmp: 12 skills, 7 rules)`
+or `skills: updated (...)` — which lands in the session's context. Synced files
+are gitignored, so a sync never dirties the tree. ssh runs in batch mode (never
+prompts for a passphrase) and gives up after 5 s offline; the hook times out
+after 30 s; a failing hook never blocks the session. A hand-written hook that
+already mentions `update_skills` is left alone, so the entry is never duplicated.
+
+Merging into an existing `settings.json` needs `python3` (present on every Mac
+with the command-line tools). Without it the sync prints a warning and you paste
+the block above by hand. To opt a project out, set `autosync: off` in
+`skills.conf` and delete the entry if it is already there.
+
 ## Project types
 
-Defined in `project-types.conf` — a type maps to a list of categories:
+A type is a named list of categories, defined once in `project-types.conf`
+(`kmp`, `backend`, `ios`, `other` and the empty `none` today, each with a comment
+on what it is for).
+The README does not repeat the mapping; open that file to see what a type gets, and
+edit it to add a type, add a category or remix the mapping. The next sync picks it up.
 
-| Type | Categories | Notes |
-|------|------------|-------|
-| `kmp` | common + productivity + kmp + ios | KMP spans both platforms → everything except backend. Localizes via `localization-kmp` (in `engineering/kmp`); excludes `ios-only` |
-| `backend` | common + productivity + backend | Go services → no mobile rules |
-| `ios` | common + productivity + ios + ios-only | iOS / watchOS-only app; `ios-only` carries the `.xcstrings` localization skill |
-| `other` | common + productivity | universal only |
+## Maintaining this repo
 
-Category names above are shorthand for their paths under `skills/` and `rules/` —
-`common` is `engineering/common`, `kmp` is `engineering/kmp`, etc.
-`engineering/common` and `productivity` are included in every type.
+Adding or changing a skill or rule inside an existing category needs nothing else;
+the sync globs the category. A **new category** (a new folder under `skills/` or
+`rules/`) must be mapped to at least one type in `project-types.conf`, or it is
+never installed anywhere. `make check` catches that, along with broken frontmatter,
+and runs the sync once per type into a throwaway folder; the workflow in
+`.github/workflows/` runs the same check on every pull request. The rule in
+`.claude/rules/maintaining-skills.md` is in context whenever a session touches
+these files.
 
-Edit that file to add a type or remix the mapping; the next sync picks it up.
+## What goes in git
 
-## Project-specific skills are preserved
+Synced files are not committed; project-specific ones are. Every session re-syncs,
+so a committed copy would only be one more thing to keep current.
 
 The sync tracks exactly what it installed in `.claude/skills/.managed`. On each
-run it removes only those entries before reinstalling. **Anything not in the
-manifest** — a hand-written `.claude/skills/<x>/`, a local `.claude/rules/*.md`, or
-a local `.cursor/rules/*.mdc` — is never touched. So a project can keep its own skills alongside the shared
-ones (e.g. Guardian's `ticket-spec`, which stays local because it's hardwired to
-Guardian's Notion).
+run it removes only those entries before reinstalling, and it writes a generated
+`.gitignore` into both `.claude/skills/` and `.claude/rules/` that lists exactly
+those entries plus itself and the manifest. **Anything not in the manifest** — a
+hand-written `.claude/skills/<x>/` or a local `.claude/rules/*.md` — is never
+touched and never ignored, so it is committed as usual (e.g. Guardian's
+`ticket-spec`, which stays local because it's hardwired to Guardian's Notion).
+Committed are also `.claude/skills.conf` and the hook in `.claude/settings.json`:
+the two files a fresh clone needs for its first session to fill the folders in.
+
+Projects that committed synced files under an older sync are migrated once: the
+sync untracks them (`git rm --cached`, staged as deletions) and says how many;
+commit that removal and the tree stays clean from then on. The same run deletes
+the `.cursor/rules/*.mdc` pointers older syncs generated (Cursor support is gone)
+and removes `.cursor/` when nothing else is left in it.
