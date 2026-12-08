@@ -59,7 +59,7 @@ Copy the `update_skills` target from `Makefile.template` into the project's
 Makefile (once), then run it once with the project's type:
 
 ```sh
-make update_skills TYPE=kmp   # kmp / backend / ios / other
+make update_skills TYPE=kmp   # kmp / backend / ios / other / none
 ```
 
 This clones the repo to a temp dir, installs the type's skills into
@@ -90,6 +90,7 @@ include: localization
 ```
 
 - `type:` — one of the types in `project-types.conf`; picks the categories.
+  `none` picks nothing, so `include:` alone defines the set.
 - `exclude:` — skill or rule names from those categories the project does not
   want. A name that nothing in the type matches prints a warning (typo guard).
 - `include:` — names from any other category the project wants anyway; the sync
@@ -141,7 +142,8 @@ the block above by hand. To opt a project out, set `autosync: off` in
 ## Project types
 
 A type is a named list of categories, defined once in `project-types.conf`
-(`kmp`, `backend`, `ios`, `other` today, each with a comment on what it is for).
+(`kmp`, `backend`, `ios`, `other` and the empty `none` today, each with a comment
+on what it is for).
 The README does not repeat the mapping; open that file to see what a type gets, and
 edit it to add a type, add a category or remix the mapping. The next sync picks it up.
 

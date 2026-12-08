@@ -56,7 +56,7 @@ available_types() { grep -vE '^[[:space:]]*#|^[[:space:]]*$' "$TYPES_CONF" | sed
 categories_for()  { { grep -E "^[[:space:]]*$1[[:space:]]*:" "$TYPES_CONF" || true; } | sed -E 's/^[^:]*:[[:space:]]*//'; }
 # known_type <type>: fails loudly on a type project-types.conf does not define.
 known_type() {
-  [[ -n "$1" && -n "$(categories_for "$1")" ]] \
+  [[ -n "$1" ]] && available_types | grep -qx -- "$1" \
     || { echo "unknown type '$1' (have: $(available_types | paste -sd' ' -))" >&2; return 1; }
 }
 
@@ -83,7 +83,8 @@ write_conf() {
     echo "# Edit, then run \`make update_skills\` (or start a new Claude Code session)."
     echo "#"
     echo "# type:     one of $(available_types | paste -sd'/' -) — picks the categories of"
-    echo "#           skills and rules (see project-types.conf in the skills repo)."
+    echo "#           skills and rules (see project-types.conf in the skills repo);"
+    echo "#           \`none\` starts empty, so \`include:\` alone defines the set."
     echo "# exclude:  skills or rules from those categories this project does not want."
     echo "# include:  skills or rules from other categories this project wants anyway."
     echo "#           Names are the skill folder / rule file names; list several per"
@@ -137,13 +138,13 @@ TYPE="$(echo "$TYPES_IN_CONF" | awk '{print $1}')"
 [[ -n "$TYPE" ]] || { echo "$CONF has no \`type:\` line" >&2; exit 1; }
 [[ "$(echo "$TYPES_IN_CONF" | wc -w | tr -d ' ')" == 1 ]] \
   || echo "  warning: $CONF has more than one type — using '$TYPE', fix the file" >&2
-CATEGORIES="$(categories_for "$TYPE")"
-[[ -n "$CATEGORIES" ]] || { echo "unknown type '$TYPE' in $CONF (have: $(available_types | paste -sd' ' -))" >&2; exit 1; }
+known_type "$TYPE" || { echo "  (in $CONF)" >&2; exit 1; }
+CATEGORIES="$(categories_for "$TYPE")"   # empty for a type like `none`
 INCLUDE="$(conf_get include)"
 EXCLUDE="$(conf_get exclude)"
 AUTOSYNC="$(conf_get autosync | tr -d ' ')"
 
-say "Type '$TYPE' -> categories: $CATEGORIES"
+say "Type '$TYPE' -> categories: ${CATEGORIES:-(none)}"
 [[ -z "$EXCLUDE" ]] || say "Excluding: ${EXCLUDE% }"
 [[ -z "$INCLUDE" ]] || say "Including: ${INCLUDE% }"
 
