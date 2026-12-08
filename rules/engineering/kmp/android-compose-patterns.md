@@ -29,19 +29,11 @@ fun {FeatureName}Screen(navController: NavController) {
     HandleNavigation(viewModel, navController)   // NavigationViewModel only
     LaunchedEffect(Unit) { viewModel.onAppear() } // mirrors iOS .onAppear
 
-    Content(
-        state = state,
-        onTapContinue = { viewModel.onTapContinue() },
-        onSelectRow = { viewModel.onSelectRow(it) },
-    )
+    Content(state = state)
 }
 
 @Composable
-private fun Content(
-    state: {FeatureName}ViewModel.UiState,
-    onTapContinue: () -> Unit,
-    onSelectRow: (String) -> Unit,
-) {
+private fun Content(state: {FeatureName}ViewModel.UiState) {
     COScaffold(title = {FeatureName}Strings.title(), showBackButton = true) { padding ->
         // UI matching the iOS Content struct, using `padding`
     }
@@ -49,8 +41,12 @@ private fun Content(
 ```
 
 - Top-level `Screen`: ViewModel injection and lifecycle **only**, no `COScaffold`.
-- `Content`: holds `COScaffold` and the UI; receives `state` and one callback per
-  ViewModel action, named like the action (`ui-conventions`), as params.
+- `Content`: holds `COScaffold` and the UI; receives `state` only. Callbacks are
+  closure fields on the shared `UiState` (`state.onTapContinue()`), wired in the
+  ViewModel (`kmp-viewmodel-state`). An older screen whose State carries no callbacks
+  takes one lambda per action as a parameter, named like the action
+  (`ui-conventions`); never a single string-dispatched `onAction`, and never
+  `viewModel` reached into from `Content`.
 - `collectAsStateWithLifecycle()`, never `collectAsState()`.
 - `HandleNavigation` is present iff the ViewModel is a `NavigationViewModel`
   (`new-kmp-feature` Tip 4), mirroring iOS `.handleNavigation`.

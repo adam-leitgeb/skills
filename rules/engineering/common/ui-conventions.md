@@ -33,7 +33,7 @@ both platforms. The names split by platform:
   `didTapContinue()`; a method named for its effect is an imperative verb
   phrase (`submitEmail()`, `dismissError()`).
 - **Closure properties and parameters** keep the `on` prefix on both
-  platforms — `state.onSendTap`, `onAction:` — matching SwiftUI/Compose
+  platforms — `state.onSendTap`, `onRetryTap:` — matching SwiftUI/Compose
   idiom (`onDelete`, `onClick`).
 
 Swift code calling a shared Kotlin ViewModel uses the Kotlin names as-is
