@@ -10,7 +10,7 @@ paths:
 This repo is the source of truth for the Claude Code skills and rules its projects
 sync. A skill (a workflow) is a folder `skills/<category>/<name>/SKILL.md`; a rule
 (a convention) is a file `rules/<category>/<name>.md`. A **category** is a path
-that exists under `skills/`, `rules/`, or both (e.g. `engineering/kmp`,
+that exists under `skills/`, `rules/`, or both (e.g. `kmp`,
 `productivity`). `project-types.conf` maps each project type to its categories, and
 `scripts/update-skills.sh` installs every skill and rule in a type's categories.
 
