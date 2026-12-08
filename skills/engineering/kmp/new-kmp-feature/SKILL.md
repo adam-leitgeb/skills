@@ -1,7 +1,7 @@
 ---
 name: new-kmp-feature
-description: Step-by-step checklist for adding a new feature module to a KMP project (shared ViewModel, Android Compose, iOS SwiftUI) — the files to create and the registrations that are easy to forget. Use when creating a new feature or screen.
-user-invocable: false
+description: Step-by-step checklist for adding a new feature module to a KMP project (shared ViewModel, Android Compose, iOS SwiftUI) — the files to create and the registrations that are easy to forget. Use when creating a new feature or screen. Has a user-chosen shared-only mode that builds the shared half from design screenshots and stops at placeholder views.
+argument-hint: "[shared-only] <feature name> (+ screenshots of the frames)"
 ---
 
 # New KMP Feature
@@ -23,10 +23,14 @@ lives in its own rule, so each convention has one home:
 | Comments and doc comments | `code-comments` |
 | View/Screen suffixes, action naming, MARK sections | `ui-conventions` |
 
-> This checklist builds the whole feature in one pass. When the shared half is being
-> built first from design screenshots and the UI follows later, the user invokes
-> `new-kmp-feature-shared-only` — it follows this checklist but stops at placeholder
-> iOS/Android views. That skill is user-invoked only; don't route to it yourself.
+## Modes
+
+- **Full** (default): the whole feature in one pass, §1–§5 below.
+- **Shared-only**: the user passes `shared-only` in the argument (or says so) and
+  usually attaches screenshots of the frames. Build all of the shared code from them
+  and stop at placeholder iOS/Android views; the real UI lands later from the same
+  frames. §1–§5 still apply; the *Shared-only mode* section at the end is the delta.
+  This mode is the user's call — never pick it yourself.
 
 ## 📋 Prerequisites
 
@@ -296,6 +300,140 @@ private struct Content: View {
 - [ ] Strings come from `localization.json`, not literals
 - [ ] All TODO comments addressed or documented
 
+## 🧩 Shared-only mode
+
+Phase one of a two-phase feature. Everything in §1 and §2 is built **in full**; §3
+and §4 produce placeholders that compile, navigate and render nothing but the
+feature name. Compiling is the deliverable.
+
+### Inputs
+
+Take the feature name from the argument; ask for it if missing. Expect screenshots
+(frames exported from Figma) alongside it — they are the spec for the presentation
+layer. If none were attached, ask whether there are any, but don't block: a described
+feature scaffolds fine, just with more `TODO`s.
+
+**Read the frames before asking anything.** They usually settle the first question
+on their own — a control that leaves the screen means `NavigationViewModel`. Then ask
+only what is still open, and at most these two:
+
+1. **Does the screen navigate away?** → `NavigationViewModel<UiState>` vs
+   `BaseViewModel<UiState>`. Ask only if no frame shows a way off the screen and the
+   prose doesn't say.
+2. **Where does its data come from?** — an existing repository/API, a new one, or
+   nothing yet. Frames rarely answer this one.
+
+Anything else you can't infer becomes a `TODO` in the scaffold, not a question.
+
+### How complete is "complete"
+
+- Behavior the user described or the frames show → implement it for real: a
+  `UiState` shaped per `kmp-viewmodel-state`, use cases with real bodies, repository
+  calls, the error taxonomy, `onAppear()` doing the actual load.
+- Behavior nobody described → the `TODO`-stub templates above. Don't invent product
+  decisions to fill them.
+
+The point of the split is that the shared half is *finished*, not thinner. Phase two
+should be writing views against a State that already holds everything they need.
+
+**Strings.** Every string the `UiState` carries needs a key in `localization.json`
+and the feature's namespace registered in `localizationNamespaces`
+(`localization-kmp`); without the entry the codegen emits no `{FeatureName}Strings`
+and the build fails. With screenshots that is most of the screen's copy, and
+`kmp-viewmodel-state` wants visible copy stored on the State with a localized
+default, so it lands in this phase. Only copy you can't read anywhere waits.
+
+### Reading the screenshots
+
+Read all frames before writing the `UiState`; a second frame of the same screen is
+usually a second rendering, not a second screen.
+
+- **Frames → state shape.** Classify each frame with `kmp-viewmodel-state`'s test —
+  *while this is true, can the user still see and use the content?* A spinner or
+  error frame fails it (sealed variant); a dimmed button or inline spinner passes it
+  (status on the content state). Enabled/disabled pairs are a derived property, not a
+  stored flag.
+- **Content → fields.** Anything that could differ per user or per load — labels,
+  values, counts, badges — is a `UiState` field. Repeated rows become their own row
+  state with `previewSingle()` / `previewList()` (`state-model-preview-helpers`).
+  Static copy is still a field.
+- **Controls → actions.** Every tappable element is an `on{Action}()` on the
+  ViewModel, named for what it does, not for the control (`onConfirmPayment()`, not
+  `onTapButton()`). A destination visible in another frame gets a real
+  `NavigationState` case; one you can't see, a `TODO`.
+- **Ignore the pixels.** Spacing, colors, typography and asset names are phase two's
+  problem; nothing about them belongs in shared code.
+
+When a frame is genuinely ambiguous, pick the reading `kmp-viewmodel-state` implies,
+note it in the hand-off, and move on.
+
+### Leave the views empty
+
+- **iOS**: §3.1's template verbatim — its placeholder `Content` is already the
+  placeholder this mode wants. Drop `.handleNavigation` for a plain `BaseViewModel`.
+  Register the ViewModel in `KoinDependencies.kt` (§3.2) or iOS won't build.
+- **Android**: the `Screen` half of `android-compose-patterns`' template, calling a
+  placeholder `Content(state)` that renders only the feature name in a centered `Box`.
+  Drop `HandleNavigation` for a plain `BaseViewModel`. Register the route in `App.kt`
+  (§4.1).
+- Neither placeholder reads `state` fields. Reading them now means rewriting them in
+  phase two.
+
+### Verify it builds
+
+Android first; `assembleDebug` compiles the shared module's common and Android halves
+transitively:
+
+```bash
+./gradlew :composeApp:assembleDebug
+```
+
+Then iOS. **If the project has an Xcode scheme, build the app in Xcode** — the only
+step that compiles the Swift you wrote (three `AppScene*.swift` cases, the
+placeholder view) and it links the framework itself. Only when Xcode is unavailable
+(no scheme, not on macOS) run the link task alone; it exercises the Kotlin→Swift
+export but checks no Swift:
+
+```bash
+./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+```
+
+Don't use `:shared:build` — it links release frameworks for every target and runs the
+whole test suite for nothing. If a task name doesn't resolve, read
+`settings.gradle.kts` for the module names and `shared/build.gradle.kts` for the
+target declaring `binaries.framework`.
+
+Re-check two export rules here: status types sit at **top level** (nested ones
+flatten into concatenated Swift names — `kmp-viewmodel-state`, "Status"), and preview
+helpers take **no parameters** (`state-model-preview-helpers`, hard rule 1).
+
+Report what you actually ran and what passed, and which iOS path you took. A failure
+outside the feature (missing SDK, unrelated breakage) is reported, not papered over.
+
+### Hand off
+
+Short, in this order:
+
+- **Read from the frames** — the renderings, status and actions you inferred, one line
+  each, plus any ambiguity you resolved by choosing. This is the part worth checking.
+- **Created** — the shared files, by layer.
+- **Registered** — every registration site (§1.7, §2, §3.2, the `App.kt` route),
+  confirmed by name.
+- **Left open** — every `TODO` planted and copy still missing from `localization.json`.
+- **Next** — the two placeholder views to replace, by path. Phase two is
+  `ios-swiftui-patterns` for the iOS screen, then `android-compose-patterns` to mirror it.
+
+### Shared-only checklist
+
+- [ ] Every supplied frame accounted for — as a rendering, a status, or a deliberate skip
+- [ ] Each visible control has an `on{Action}()`; each varying element has a field
+- [ ] Visible copy stored on `UiState` with keys in `localization.json`, namespace registered
+- [ ] `UiState` (or its sealed base) declares `companion object`; previews call `.companion.previewX()`
+- [ ] No spacing/color/typography leaked into shared code
+- [ ] §5 verification checklist passes; nothing stubbed that the request specified
+- [ ] Both placeholders present, lifecycle wired, `Content` still a placeholder reading no fields
+- [ ] `:composeApp:assembleDebug` passed, plus the iOS side, and which path you took is reported
+
 ## 📝 Naming Conventions Reference
 
 | Type | Convention | Example |
@@ -311,26 +449,6 @@ private struct Content: View {
 | Action methods | `on{ActionName}()` | `onTapContinue()`, `onSelectItem()` |
 | iOS View | `{FeatureName}View` | `EventListView` |
 | Package | `{package}.features.{feature_name}` | `{package}.features.event_list` |
-
-## 🔍 Quick Reference: File Locations
-
-### Shared Module
-- ViewModel: `shared/src/commonMain/kotlin/.../features/{feature_name}/presentation/{FeatureName}ViewModel.kt`
-- UseCase: `shared/src/commonMain/kotlin/.../features/{feature_name}/domain/{FeatureName}UseCase.kt`
-- Repository (feature-own): `shared/src/commonMain/kotlin/.../features/{feature_name}/data/{FeatureName}Repository.kt`
-- Repository (shared): `shared/src/commonMain/kotlin/.../data/repository/{Entity}Repository.kt` — confirm the sub-path against the project's tree
-- DI Module: `shared/src/commonMain/kotlin/.../features/{feature_name}/di/{featureName}Module.kt`
-- Feature Modules: `shared/src/commonMain/kotlin/.../features/featureModule.kt`
-- Scenes: `shared/src/commonMain/kotlin/.../application/AppScene.kt`
-- Analytics: (optional) add to your analytics mapping if used
-
-### iOS
-- View: `iosApp/iosApp/Features/{FeatureName}/{FeatureName}View.swift`
-- TemplateAppScene / AppScene: `iosApp/iosApp/App/AppScene.swift`, `AppScene+Convertible.swift`, `AppScene+Factory.swift`
-- KoinDependencies: `shared/src/iosMain/kotlin/.../KoinDependencies.kt`
-
-### Android
-- Navigation: `composeApp/src/androidMain/kotlin/.../library/navigation/mapToDestination.kt`
 
 ## 💡 Tips
 

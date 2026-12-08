@@ -11,7 +11,7 @@ verbatim copies that re-sync at the start of every session.
 skills/                # workflows you invoke, grouped by category (Mat Pocock style)
   engineering/         #   dev workflows, grouped by domain:
     common/            #     build-ticket
-    kmp/               #     new-kmp-feature, new-kmp-feature-shared-only
+    kmp/               #     new-kmp-feature
     ios/               #     qa, shared by the kmp and ios types
     backend/           #     Go services
   productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow)
@@ -86,7 +86,7 @@ What a project receives is decided by this file, not by arguments:
 ```
 type: kmp
 exclude: android-unittest-structure
-include: localization
+include: go-naming
 ```
 
 - `type:` — one of the types in `project-types.conf`; picks the categories.
