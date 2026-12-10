@@ -20,8 +20,8 @@ Adding, editing or removing a skill or rule inside an **existing** category. The
 sync globs the category, so it ships on the next sync. A skill is a `SKILL.md`
 whose `name:` equals its folder plus a `description:`; a rule is a markdown file
 with a `paths:` list of globs in a frontmatter block that starts on line 1, or no
-frontmatter at all if it must hold in every session. Which one to write is the
-README's *Skills vs rules*: a convention written as a skill is never read.
+frontmatter at all if it must hold in every session. Which one to write, and how
+to write it, is the `skill-authoring` rule.
 
 ## Must do
 

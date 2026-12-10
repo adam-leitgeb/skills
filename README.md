@@ -12,7 +12,7 @@ skills/                # workflows you invoke, grouped by category
   common/              #   every dev project: build-ticket
   kmp/                 #   Kotlin Multiplatform: new-kmp-feature
   mobile/              #   device QA and Swift, for kmp and ios: qa
-  productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow, ...)
+  productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow, write-skill, ...)
 rules/                 # conventions that apply on their own; same category names,
                        # a category may exist in only one of the two trees
   common/              #   code-comments, git-commit (every session), ui-conventions
@@ -20,6 +20,7 @@ rules/                 # conventions that apply on their own; same category name
                        #   localization-kmp, android-compose-patterns, ...
   mobile/              #   ios-swiftui-patterns, swift-code-style
   backend/             #   go-naming, tailwind-plus-ui
+  productivity/        #   skill-authoring
 project-types.conf     # project type -> categories: the one place this is defined
 scripts/
   update-skills.sh     # the sync worker (clone-free; run against a project)
@@ -31,21 +32,11 @@ Makefile.template      # the `update_skills` target projects copy in
 
 ## Skills vs rules
 
-A **skill** is a workflow the model or you invoke: a folder with a `SKILL.md`
-(`name` + `description` frontmatter). Claude Code shows the model only the
-description and loads the body when the skill is invoked. Right for multi-step
-procedures — scaffolding a feature, a hand-off, a commit.
-
-A **rule** is a convention that must hold without anyone asking: one markdown file,
-with an optional `paths:` list of globs in its frontmatter. Claude Code puts a rule
-with `paths:` into context the moment it reads a matching file (in subagents too);
-a rule without `paths:` is in context in every session. Rules trigger on reads, not
-writes, which is why `code-comments` has no `paths:`: it is short, and it must also
-cover a brand-new file written before anything was read. Long rules stay
-path-scoped.
-
-A convention authored as a skill does not work: the model sees its description in a
-list and never reads the text. That is what this split fixes.
+A **skill** is a workflow someone invokes; a **rule** is a convention that applies
+on its own. When to write which, how Claude Code loads each, and how to write them
+is the [`skill-authoring`](rules/productivity/skill-authoring.md) rule.
+`code-comments` has no `paths:` on purpose: it must also cover a brand-new file
+written before anything was read.
 
 Both are written in exactly the format Claude Code reads and installed verbatim. To
 add or change one, edit the file here — never the synced copy in a project, which
