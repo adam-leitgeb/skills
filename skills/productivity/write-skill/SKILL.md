@@ -10,6 +10,9 @@ Read `.claude/rules/skill-authoring.md` first; it is the standard, this skill th
 procedure. If the project lacks it, it was left out in `.claude/skills.conf`: ask
 the user to include it.
 
+A skill or rule listed in `.claude/skills/.managed` is a synced copy that the next
+sync overwrites: change its source in the skills repo instead.
+
 ## New
 
 1. Settle what it covers and whether it must hold unasked (rule) or is invoked
