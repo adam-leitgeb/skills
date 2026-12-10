@@ -12,7 +12,7 @@ skills/                # workflows you invoke, grouped by category
   common/              #   every dev project: build-ticket
   kmp/                 #   Kotlin Multiplatform: new-kmp-feature
   mobile/              #   device QA and Swift, for kmp and ios: qa
-  productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow, ...)
+  productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow, write-skill, ...)
 rules/                 # conventions that apply on their own; same category names,
                        # a category may exist in only one of the two trees
   common/              #   code-comments, git-commit (every session), ui-conventions
@@ -20,6 +20,7 @@ rules/                 # conventions that apply on their own; same category name
                        #   localization-kmp, android-compose-patterns, ...
   mobile/              #   ios-swiftui-patterns, swift-code-style
   backend/             #   go-naming, tailwind-plus-ui
+  productivity/        #   skill-authoring
 project-types.conf     # project type -> categories: the one place this is defined
 scripts/
   update-skills.sh     # the sync worker (clone-free; run against a project)
