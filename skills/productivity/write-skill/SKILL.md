@@ -1,14 +1,14 @@
 ---
 name: write-skill
-description: Write a new skill or rule, or distill an existing one into fewer lines without changing what it makes the model do. Use when creating, rewriting or shortening a SKILL.md or a .claude/rules file.
+description: Write a new skill or rule, or distill an existing one into fewer lines without changing what it makes the model do. Use when creating, rewriting or shortening a SKILL.md or a rule file.
 argument-hint: "<path to distill> | new <what it should cover>"
 ---
 
 # Write or distill a skill or rule
 
-Read the `skill-authoring` rule first: `.claude/rules/skill-authoring.md` in a
-project, `rules/productivity/skill-authoring.md` in the skills repo. It is the
-standard; this skill is the procedure.
+Read `.claude/rules/skill-authoring.md` first; it is the standard, this skill the
+procedure. If the project lacks it, it was left out in `.claude/skills.conf`: ask
+the user to include it.
 
 ## New
 
@@ -24,7 +24,7 @@ standard; this skill is the procedure.
 2. Rewrite it to the standard.
 3. Report the inventory as a table: decision, outcome (kept / merged into #n /
    dropped), and for each drop one reason:
-   - default: the model does it unprompted
+   - default: any model that loads the file, subagents included, does it unprompted
    - elsewhere: owned by `<file>`
    - history: describes the past, not what to do now
    - rationale: why the file exists; it goes in the PR

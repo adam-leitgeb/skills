@@ -1,8 +1,8 @@
 # Git commits
 
 Subject: `<type>(<scope>): <description>`, imperative, lowercase after the colon,
-no trailing period, under ~72 characters. A body, after a blank line, says why,
-only when that is not obvious.
+no trailing period, under ~72 characters. A body, after a blank line, says why
+when that is not obvious.
 
 | Type | For |
 |---|---|
@@ -23,7 +23,7 @@ only when that is not obvious.
 
 ## Landing on main
 
-- `main` is linear: squash-merge each branch into one commit whose subject follows
+- `main` is linear: every branch lands as one squash commit whose subject follows
   this format. Merge commits inside a working branch are fine.
 - Only exception: a project with a long-lived `development` branch beside `main`
   merges between the two with merge commits in both directions, because squashing
