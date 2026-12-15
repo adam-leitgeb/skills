@@ -80,7 +80,7 @@ silently return `other` for every count.
   may resolve before the map loads. If a raw key shows at runtime, check that order.
 - Never hardcode user-facing English in `*.kt` / `*.swift`.
 
-`kmp-viewmodel-state` states the same rule from the state side ("don't derive copy").
+`kmp-viewmodel-state` states the same rule from the state side.
 
 ## Tests
 
