@@ -5,10 +5,9 @@ paths:
 
 # Clean architecture
 
-The same layers, feature layout and names on every platform. Base types, DI,
-folder case and how an interface is declared come from the platform's binding
-(Kotlin: `kmp-architecture`). Governs new code; existing code that predates it
-migrates only with a reason.
+The platform's binding (Kotlin: `kmp-architecture`) gives the base types, DI, folder
+and file names, and how each contract is declared. This rule and its bindings govern
+new code; existing code that predates them migrates only with a reason.
 
 ## Layers
 
@@ -19,19 +18,22 @@ migrates only with a reason.
 | data | repositories, DTOs, data sources |
 
 - A ViewModel never calls a repository; it goes through a use case.
-- Every use case and repository is declared as an interface.
+- Every repository is declared as an interface. A use case is consumed through an
+  abstract contract, in the shape the binding gives.
 - A repository returns domain models, never its DTOs.
-- Failure modes are a closed set of typed cases in the domain layer
-  (a sealed class, a Swift enum), carrying data only. User-facing copy is
-  presentation's job: a domain type never imports presentation.
+- A model lives in the layer it belongs to: a DTO in data, a domain model in
+  domain, a state model in presentation. There is no separate model folder.
+- Failure modes are a closed set of typed cases in the domain layer, carrying data
+  only. User-facing copy is presentation's job: a domain type never imports
+  presentation.
 
 ## Features
 
-- A feature is one folder under `features/` with a subfolder per layer:
-  `presentation`, `domain`, and `data` only if it needs one.
-- `data/` and `domain/` also exist beside `features/`, laid out like the feature
-  layers, for code that is no longer one feature's own. Read the existing tree
-  before placing a file.
+- A feature is one folder in the features folder, with a subfolder per layer:
+  presentation, domain, and data only if it needs one.
+- Shared data and domain folders also exist beside the features folder, laid out
+  like the feature layers, for code that is no longer one feature's own. Read the
+  existing tree before placing a file.
 - Promote a repository, model or use case there when non-feature code depends on
   it (a sign-out use case) or several features use it; left in a feature, the
   common layer would depend on a feature. Judge case by case: a repository only

@@ -40,9 +40,8 @@ and a plural key's base language always has `other`.
   segments. The namespace selects the target package and object through the
   **namespace registry** `localizationNamespaces` in `shared/build.gradle.kts`;
   every new namespace needs an entry there or the shared module fails on unresolved
-  `XxxStrings` references. A feature's namespace is its folder name
-  (`clean-architecture` naming), so renaming a feature changes the
-  key prefixes, the registry entry and every call site together.
+  `XxxStrings` references. A feature's namespace is its folder name;
+  what renaming a feature touches is in `kmp-architecture`.
 - Remaining segments become a lowerCamelCase function:
   `profile.list.add_button` → `listAddButton()`.
 - Placeholders are positional: `%1$s` → `String` param, `%1$d` → `Int` param,

@@ -18,13 +18,14 @@ naming. How a ViewModel shapes its state and handles errors is `kmp-viewmodel-st
 - Architecture kit (`io.github.foshlabs.kmp.architecturekit`): `BaseViewModel`,
   `ViewModelState`, the use case bases.
 - Navigation kit (`io.github.foshlabs.kmp.navigationkit`): `NavigationViewModel`, `NavigationState`,
-  `AppScene`, `HandleNavigation`, `LocalNavigationManager`, `NavigationManager`.
+  `AppScene`. Its Compose helpers (`HandleNavigation`, `LocalNavigationManager`,
+  `NavigationManager`) are Android-only, in `…navigationkit.compose`.
 - Packages start at the project's own root package, read from an existing source
   file, never a hardcoded vendor one. `{package}` stands for it in these rules and skills.
 
 ## Features
 
-The feature folder and package are the feature name in snake_case, `event_list`:
+The feature folder and package are the feature name in snake_case, `features/event_list`:
 
 | File | Holds |
 |---|---|
@@ -54,6 +55,6 @@ The feature folder and package are the feature name in snake_case, `event_list`:
   ```
 
 - A repository's implementation takes the `Impl` suffix; DTOs become domain models
-  through a `toDomain()` extension.
+  through a `toDomain()` extension; a failure taxonomy is a sealed class.
 - Koin: one module per feature, grouped in `registerSharedModules()`; ViewModels are
   `factory`, repository implementations are bound to their interface.
