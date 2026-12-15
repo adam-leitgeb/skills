@@ -5,9 +5,8 @@ paths:
 
 # SwiftUI patterns
 
-In a KMP project, how a view reaches the shared ViewModel is `kmp-swiftui-bridge`.
-Formatting is `swift-code-style`; the View suffix, action names and section order are
-`ui-conventions`.
+In a KMP project, how a view reaches the shared ViewModel is `kmp-swiftui-bridge`. The
+View suffix, action names and section order are `ui-conventions`.
 
 ## Screen structure
 
@@ -20,9 +19,9 @@ Formatting is `swift-code-style`; the View suffix, action names and section orde
   enabled or disabled comes from a derived property, never a stored flag.
 - Conditional pieces are `@ViewBuilder` private computed properties. A block longer
   than a screen, or any repeated row, becomes a private view.
-- A feature is `Features/{FeatureName}/{FeatureName}View.swift`, with a sibling file for
-  a sub-view that outgrows it. Shared pieces live in `Common/` (constants, extensions,
-  styles, views). Read the project's tree before adding a folder.
+- A sub-view that outgrows the screen file gets a sibling file. Shared pieces live in
+  `Common/`, grouped by kind (`Constants`, `Extensions`, `Modifiers`, `Views`). Read the
+  project's tree before adding a file or folder: feature folders differ per project.
 
 ## Errors
 
@@ -30,24 +29,24 @@ Formatting is `swift-code-style`; the View suffix, action names and section orde
   sub-state, shown as styled text where the error happened, with no alert modifier.
 - A screen-blocking error (failed load, failed purchase) is an alert driven by state:
   a derived optional `errorAlert` (title, optional message, actions), cleared by a
-  dismiss action. The top-level view attaches the project's extension:
-  `.alert(error:onClose:)` for a bare message with a Close button, `.alert(_:onClose:)`
-  for an alert model.
-- The ViewModel's dismiss action checks that the error is still present: tapping an
-  alert button also fires `onClose`, and an unguarded dismiss clobbers a retry in flight.
+  dismiss action and attached with the project's extension in
+  `Common/Extensions/View+Alert.swift`.
+- The ViewModel's dismiss action returns unless the error is still present: an alert
+  button also fires `onClose`, and an unguarded dismiss clobbers a retry in flight.
 
 ## Components and previews
 
-- Spacing and corner radii come from the project's tokens (`.spacingBasicXXXXXS` to
-  `.spacingBasicXXL`, `.cornerRadiusM`, `.cornerRadiusL`), never a literal.
+- Spacing and corner radii come from the tokens in `Common/Constants/CGFloat+Spacing.swift`
+  and `CGFloat+CornerRadius.swift`, never a literal.
 - Buttons and inputs are the design library's components where the project has them; a
   button shows progress through its own loading state. Look in the design library and
   common views before building a component.
 - A tappable row gets `.onTapWithHighlight(action:)` on its content, not a `Button`
   with `.buttonStyle(.plain)` and `.contentShape`: the modifier carries the press
   highlight.
-- A tap gives `UIImpactFeedbackGenerator` feedback once: a component or modifier that
-  already fires it needs none at the call site.
+- A button tap gives haptic feedback at most once, through the project's haptic helper
+  where it has one: a component or modifier that already fires it needs none at the
+  call site.
 - State-driven animation is `.animation(.easeOut, value: stateProperty)` with
   `.transition(.opacity)`.
 - Every view has a `#Preview`, and a named one per variant worth seeing (an error,

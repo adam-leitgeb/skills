@@ -23,8 +23,7 @@ For each condition ask: while it is true, can the user still see and use the con
   condition? Then it is a variant; if only affordances change, a status.
 - Most non-trivial screens need both: the content variant carries the status. A
   screen with no exclusive rendering keeps one flat state with the status on it.
-- An action that needs content narrows the state to the content variant and returns
-  when the screen has moved on.
+- An action that needs content narrows the state to it and returns if the screen moved on.
 - A variant should have been a status when two variants declare nearly the same
   fields or the base grows properties they share.
 - A status should have been a variant when fields are null until a load finishes
@@ -50,6 +49,8 @@ For each condition ask: while it is true, can the user still see and use the con
   write. The one read is cleanup: a status still in flight at the end (a stale
   result, a cancellation) had no outcome written and goes back to idle.
 - The cancellation handler writes no outcome and returns; only cleanup resets the status.
+- A dismiss action returns unless its failure is still the status: an alert button also
+  fires the dismiss, and an unguarded one clobbers a retry in flight.
 - When input can change mid-flight, compare the result against the current input
   before applying it, and decide per outcome what stale means. A failure about
   input the user already replaced can be dropped. A side effect that already
