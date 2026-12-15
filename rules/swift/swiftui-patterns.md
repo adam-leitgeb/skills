@@ -29,8 +29,8 @@ View suffix, action names and section order are `ui-conventions`.
   sub-state, shown as styled text where the error happened, with no alert modifier.
 - A screen-blocking error (failed load, failed purchase) is an alert driven by state:
   a derived optional `errorAlert` (title, optional message, actions), cleared by a
-  dismiss action and attached with the project's extension in
-  `Common/Extensions/View+Alert.swift`.
+  dismiss action and attached with the project's alert extension in
+  `Common/Extensions/`.
 - The ViewModel's dismiss action returns unless the error is still present: an alert
   button also fires `onClose`, and an unguarded dismiss clobbers a retry in flight.
 

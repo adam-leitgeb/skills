@@ -46,8 +46,8 @@ private struct Content: View {
   `text: Binding(get: { state.email }, set: state.onEmailChanged)`.
 - A screen-blocking error's `errorAlert` is derived on the shared state, typed with the
   shared design library's alert state and built from stored copy and state callbacks.
-  `Content` attaches it, so a preview shows it:
-  `.alert(state.errorAlert, onClose: state.onDismissErrorTap)`.
+  `Content` attaches it through the project's alert extension, so a preview shows it,
+  as in `.alert(state.errorAlert, onClose: state.onDismissErrorTap)`.
 - A preview builds state through the shared `+Preview` factories (`.companion.previewSingle()`,
   `.companion.previewError()`; `state-model-preview-helpers`), never `UiState(...)`, which
   breaks on every added field and does not exist for a sealed state.
