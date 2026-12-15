@@ -13,8 +13,8 @@ license to strip comments or rename things in code you weren't asked to touch.
 Doc comments (KDoc, Swift `///`) split by whether a declaration is public
 *on purpose*. In Swift, where the default is `internal`, every `open` or
 `public` declaration, and every open or public member of one, gets a doc
-comment — that surface is consumed without reading the source (this adopts
-Google's Swift Style Guide requirement; see `swift-code-style`). Kotlin is
+comment — that surface is consumed without reading the source (a requirement
+of Google's Swift Style Guide, which `swift-code-style` adopts). Kotlin is
 `public` by default, so there the requirement covers only a deliberate API: a
 library module's surface, built for callers outside it. App code that is
 public only because Kotlin defaults to it — a shared module's ViewModels,
