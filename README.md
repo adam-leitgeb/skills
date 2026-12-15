@@ -16,7 +16,8 @@ skills/                # workflows you invoke, grouped by category
 rules/                 # conventions that apply on their own; same category names,
                        # a category may exist in only one of the two trees
   common/              #   code-comments, git-commit (every session), ui-conventions
-  kmp/                 #   kotlin-multiplatform-architecture, kmp-viewmodel-state,
+  architecture/        #   platform-agnostic: clean-architecture
+  kmp/                 #   kmp-architecture (its Kotlin binding), kmp-viewmodel-state,
                        #   localization-kmp, android-compose-patterns, ...
   mobile/              #   ios-swiftui-patterns, swift-code-style
   backend/             #   go-naming, tailwind-plus-ui

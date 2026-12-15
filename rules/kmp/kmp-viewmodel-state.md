@@ -8,7 +8,7 @@ paths:
 # ViewModel State
 
 How a screen's state is shaped, so it stays predictable as the screen grows.
-Structure, naming and layering live in `kotlin-multiplatform-architecture`;
+Structure, naming and layering live in `clean-architecture` and `kmp-architecture`;
 scaffolding a new feature lives in `new-kmp-feature`.
 
 Type names below are placeholders — `{FeatureName}`, `SubmitStatus`, `ButtonState`.
