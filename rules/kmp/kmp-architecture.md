@@ -6,7 +6,7 @@ paths:
 # KMP architecture
 
 Kotlin binding of `clean-architecture`, which owns the layers, feature layout and
-naming. How a ViewModel shapes its state and handles errors is `kmp-viewmodel-state`.
+naming. How a ViewModel shapes its state is `viewmodel-state` and `kmp-viewmodel-state`.
 
 ## Shared module
 

@@ -15,7 +15,8 @@ lives in its own rule, so each convention has one home:
 |---|---|
 | Layers, feature layout, naming | `clean-architecture` |
 | Kits, DI, use case and repository shape, packages | `kmp-architecture` |
-| State shape, status modelling, error handling | `kmp-viewmodel-state` |
+| State shape, status modelling, error mapping | `viewmodel-state` |
+| `UiState` types, callbacks, stored copy, returned failures | `kmp-viewmodel-state` |
 | Localized strings | `localization-kmp` |
 | `+Preview` state factories | `state-model-preview-helpers` |
 | SwiftUI view structure | `ios-swiftui-patterns` |
@@ -74,7 +75,8 @@ Before starting, decide on:
 
 > **Shape of `UiState` — sealed renderings vs a status field, deriving UI state
 > instead of storing flags, stale results, where errors live — is
-> `kmp-viewmodel-state`. Read it before writing the State.** In short: sealed
+> `viewmodel-state` with its binding `kmp-viewmodel-state`. Read both before writing
+> the State.** In short: sealed
 > variants for conditions where the content isn't on screen (loading, error,
 > empty), a status field for operations that run while it is (submitting), one
 > status instead of several booleans, and everything the UI renders derived
@@ -335,7 +337,7 @@ Anything else you can't infer becomes a `TODO` in the scaffold, not a question.
 ### How complete is "complete"
 
 - Behavior the user described → implement it for real: a `UiState` shaped per
-  `kmp-viewmodel-state`, use cases with real bodies, repository calls, the error
+  `viewmodel-state`, use cases with real bodies, repository calls, the error
   taxonomy, `onAppear()` doing the actual load. Frames settle the state shape and the
   actions; data calls only where the prose or question 2 answers them.
 - Behavior nobody described → the `TODO`-stub templates above. Don't invent product
@@ -356,7 +358,7 @@ default, so it lands in this phase. Only copy you can't read anywhere waits.
 Read all frames before writing the `UiState`; a second frame of the same screen is
 usually a second rendering, not a second screen.
 
-- **Frames → state shape.** Classify each frame with `kmp-viewmodel-state`'s test —
+- **Frames → state shape.** Classify each frame with `viewmodel-state`'s test —
   *while this is true, can the user still see and use the content?* A spinner or
   error frame fails it (sealed variant); a dimmed button or inline spinner passes it
   (status on the content state). Enabled/disabled pairs are a derived property, not a
@@ -373,7 +375,7 @@ usually a second rendering, not a second screen.
 - **Ignore the pixels.** Spacing, colors, typography and asset names are phase two's
   problem; nothing about them belongs in shared code.
 
-When a frame is genuinely ambiguous, pick the reading `kmp-viewmodel-state` implies,
+When a frame is genuinely ambiguous, pick the reading `viewmodel-state` implies,
 note it in the hand-off, and move on.
 
 ### Leave the views empty
@@ -414,7 +416,7 @@ target declaring `binaries.framework`; a CocoaPods or XCFramework setup names th
 task differently.
 
 Re-check two export rules here: status types sit at **top level** (nested ones
-flatten into concatenated Swift names — `kmp-viewmodel-state`, "Status"), and preview
+flatten into concatenated Swift names — `kmp-viewmodel-state`), and preview
 helpers take **no parameters** (`state-model-preview-helpers`, hard rule 1).
 
 Report what you actually ran and what passed, and which iOS path you took. A failure
@@ -466,7 +468,7 @@ Short, in this order:
 2. **Follow existing patterns**: Look at a recent feature in *this* project for reference — older ones may predate current conventions
 3. **Test incrementally**: After each major step, verify compilation
 4. **Navigation**: For screens that navigate, use `NavigationViewModel` and `navigate(NavigationState)`; in the UI that is `HandleNavigation(viewModel, navController)` on Compose and `.handleNavigation(viewModel)` on SwiftUI. For screens that do not navigate, use `BaseViewModel` and add neither.
-5. **Errors**: a use case's failure modes are a sealed taxonomy in the feature's `domain/`, carrying data only; the error→copy mapping is a named extension in `presentation/` — see `kmp-viewmodel-state`
+5. **Errors**: a use case's failure modes are a sealed taxonomy in the feature's `domain/`, carrying data only; the error→copy mapping is a named extension in `presentation/` — see `clean-architecture` and `viewmodel-state`
 
 ## 🚨 Common Mistakes to Avoid
 

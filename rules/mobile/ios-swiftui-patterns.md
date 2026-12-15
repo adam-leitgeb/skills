@@ -60,7 +60,7 @@ TextField(state.emailPlaceholder, text: Binding(get: { state.email }, set: state
 ## Errors
 
 Most errors live in state and render in place — a message field on the screen's State
-or a sub-state, shown as styled text where the error happened (`kmp-viewmodel-state`
+or a sub-state, shown as styled text where the error happened (`viewmodel-state`
 says where the copy lives). No alert modifier for those.
 
 A screen-blocking error (failed load, failed purchase) is a dialog: the State exposes a
