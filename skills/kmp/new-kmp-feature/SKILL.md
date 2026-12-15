@@ -13,7 +13,8 @@ lives in its own rule, so each convention has one home:
 
 | Topic | Rule |
 |---|---|
-| Layers, naming, DI, package structure | `kotlin-multiplatform-architecture` |
+| Layers, feature layout, naming | `clean-architecture` |
+| Kits, DI, use case and repository shape, packages | `kmp-architecture` |
 | State shape, status modelling, error handling | `kmp-viewmodel-state` |
 | Localized strings | `localization-kmp` |
 | `+Preview` state factories | `state-model-preview-helpers` |
@@ -38,7 +39,8 @@ Before starting, decide on:
 - **Feature name**: snake_case, entity-first with the CRUD role as a suffix —
   `event_list`, `event_detail`, `payment_method_create`. Never verb-first. A
   screen with no CRUD role just names the screen (`onboarding`, `settings`).
-  The entity stays singular. Full rule: `kotlin-multiplatform-architecture`.
+  The entity stays singular. Full rule: `clean-architecture`; the snake_case folder
+  is `kmp-architecture`.
 - **Feature display name** (`{FeatureName}`): PascalCase of the **full** feature name,
   role suffix included — `event_list` → `EventList`, `payment_method_create` →
   `PaymentMethodCreate`. Every `{FeatureName}…` derivation below uses it.
@@ -56,12 +58,11 @@ Before starting, decide on:
 - [ ] Create directory: `shared/src/commonMain/kotlin/.../features/{feature_name}/`
 - [ ] Create subdirectories:
   - [ ] `di/` - Dependency injection module
-  - [ ] `domain/` - Use cases
+  - [ ] `domain/` - Use cases, domain models
   - [ ] `presentation/` - ViewModels, state models, preview factories
-  - [ ] `data/` - Repository, when it is this feature's own. A repository or
+  - [ ] `data/` - Repository and DTOs, when they are this feature's own. A repository or
         domain model the common layer or several features need belongs in the
         shared `data/` / `domain/` beside `features/` instead.
-  - [ ] `model/` - Feature-specific models (if needed)
 
 #### 1.2 Create ViewModel
 - [ ] Create `presentation/{FeatureName}ViewModel.kt`
