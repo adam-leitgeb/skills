@@ -14,8 +14,8 @@ action and closure names are `ui-conventions`.
 - One primary type per file, named after it (`MyType.swift`); an extension file is
   `MyType+Description.swift`.
 - Indentation is 4 spaces, Xcode's default, not the guide's 2.
-- The column limit is 100; `import` lines and unbreakable text such as a URL in a comment
-  are exempt.
+- The column limit is 120, not the guide's 100; `import` lines and unbreakable text such
+  as a URL in a comment are exempt.
 - No file header comment: delete Xcode's `// Created by …` block.
 - An array or dictionary literal with each element on its own line ends every element with
   a comma, the last included.
@@ -46,7 +46,6 @@ action and closure names are `ui-conventions`.
   `for item in items where item.isEnabled { … }`.
 - A pattern binding puts `let` or `var` on each element: `case .foo(let x, let y)`, not
   `case let .foo(x, y)`.
-- An extension declaration carries no access level (no `private extension` or
-  `public extension`); each member declares its own where it differs from the default.
+- An extension may carry an access level (`private extension`), which the guide forbids.
 - Nest a type to express ownership: a flag enum or an error type belongs inside the type it
   serves, instead of carrying the relationship in its name.
