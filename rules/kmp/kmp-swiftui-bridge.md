@@ -25,6 +25,7 @@ struct FeatureView: View {
 
 private struct Content: View {
     let state: FeatureViewModel.UiState
+
     var body: some View { … }
 }
 
