@@ -19,7 +19,8 @@ lives in its own rule, so each convention has one home:
 | `UiState` types, callbacks, stored copy, returned failures | `kmp-viewmodel-state` |
 | Localized strings | `localization-kmp` |
 | `+Preview` state factories | `state-model-preview-helpers` |
-| SwiftUI view structure | `ios-swiftui-patterns` |
+| SwiftUI view structure | `swiftui-patterns` |
+| Shared ViewModel in a SwiftUI view | `kmp-swiftui-bridge` |
 | Compose screen structure | `android-compose-patterns` |
 | Unit tests | `android-unittest-structure` |
 | Comments and doc comments | `code-comments` |
@@ -234,7 +235,7 @@ val {featureName}Module = module {
   - [ ] Use `@StateViewModel` property wrapper
   - [ ] Inject ViewModel: `KoinDependencies().{featureName}ViewModel`
   - [ ] Create private `Content` struct; replace the template's placeholder body with the
-        real UI (`ios-swiftui-patterns`) — shared-only mode keeps the placeholder
+        real UI (`swiftui-patterns`, `kmp-swiftui-bridge`) — shared-only mode keeps the placeholder
   - [ ] Add lifecycle modifiers: `.onAppear` always; `.handleNavigation` only for a `NavigationViewModel` (see Tip 4)
   - [ ] Add preview support — the `#Preview` builds state through the `+Preview` factory from §1.2 (`.companion.previewSingle()`), never a bare `UiState(...)` initializer: a sealed `UiState` has no callable constructor, and a growing one breaks the preview on every added field
 
@@ -433,7 +434,8 @@ Short, in this order:
   `localizationNamespaces` entry), confirmed by name.
 - **Left open** — every `TODO` planted and copy still missing from `localization.json`.
 - **Next** — the two placeholder views to replace, by path. Phase two is
-  `ios-swiftui-patterns` for the iOS screen, then `android-compose-patterns` to mirror it.
+  `swiftui-patterns` and `kmp-swiftui-bridge` for the iOS screen, then `android-compose-patterns`
+  to mirror it.
 
 ### Shared-only checklist
 
