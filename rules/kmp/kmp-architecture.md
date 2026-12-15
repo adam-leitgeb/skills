@@ -57,4 +57,3 @@ The feature folder and package are the feature name in snake_case, `event_list`:
   through a `toDomain()` extension.
 - Koin: one module per feature, grouped in `registerSharedModules()`; ViewModels are
   `factory`, repository implementations are bound to their interface.
-- Keep the README's architecture decisions current.
