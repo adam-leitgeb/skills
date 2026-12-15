@@ -11,15 +11,15 @@ verbatim copies that re-sync at the start of every session.
 skills/                # workflows you invoke, grouped by category
   common/              #   every dev project: build-ticket
   kmp/                 #   Kotlin Multiplatform: new-kmp-feature
-  mobile/              #   device QA and Swift, for kmp and ios: qa
+  mobile/              #   device QA, for kmp and ios: qa
   productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow, write-skill, ...)
 rules/                 # conventions that apply on their own; same category names,
                        # a category may exist in only one of the two trees
   common/              #   code-comments, git-commit (every session), ui-conventions
   architecture/        #   platform-agnostic: clean-architecture, viewmodel-state
   kmp/                 #   kmp-architecture, kmp-viewmodel-state (their Kotlin bindings),
-                       #   localization-kmp, android-compose-patterns, ...
-  mobile/              #   ios-swiftui-patterns, swift-code-style
+                       #   kmp-swiftui-bridge, localization-kmp, android-compose-patterns, ...
+  swift/               #   swiftui-patterns, swift-code-style
   backend/             #   go-naming, tailwind-plus-ui
   productivity/        #   skill-authoring
 project-types.conf     # project type -> categories: the one place this is defined

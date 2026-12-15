@@ -17,8 +17,6 @@ anything not covered here or by a house rule below.
   and below default to none. The rule lives in `code-comments`.
 - **Action naming**: Swift methods follow Apple conventions, closures keep the
   `on` prefix — the rule lives in `ui-conventions`.
-- **`CO` component prefix**: grandfathered exception in existing design
-  libraries — see `ios-swiftui-patterns`.
 - **Indentation**: Xcode's default 4 spaces, not the guide's 2.
 
 ## File basics
