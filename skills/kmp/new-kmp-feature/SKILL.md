@@ -21,7 +21,7 @@ the rule named at its step; a rule that is not in context is `.claude/rules/<nam
    is formed. `{feature_name}` is the folder (`event_list`), `{FeatureName}` and
    `{featureName}` its Pascal and camel forms with the role (`EventList`, `eventList`).
 2. Read one recent feature of this project end to end: its shared `di/`, `domain/`, `data/`
-   and `presentation/` files with a `+Preview` file, its SwiftUI view and its Compose screen.
+   and `presentation/` files, `+Preview` files included, its SwiftUI view and its Compose screen.
    A new file loads no rule; reading these loads them and shows this project's own names.
    Where that feature and a rule disagree the rule wins: older features predate the rules.
 3. Write the shared module in `shared/src/commonMain/kotlin/…/features/{feature_name}/`,

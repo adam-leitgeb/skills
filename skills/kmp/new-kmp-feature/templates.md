@@ -23,9 +23,9 @@ val {featureName}Module = module {
 ## Placeholder screens
 
 For shared-only mode and for the platform the user left out. Each is its rule's example
-with the lifecycle and navigation lines that rule calls for, and a `Content` that renders
-the feature name and nothing else. The name is the one literal these files carry; it goes
-when the real UI lands.
+with a `Content` that renders the feature name and nothing else. Leave out the `onAppear`
+line when the ViewModel declares no `onAppear()`, and the navigation line for a plain
+`BaseViewModel`. The name is the one literal these files carry; it goes with the placeholder.
 
 `iosApp/iosApp/Features/{FeatureName}/{FeatureName}View.swift` is `kmp-swiftui-bridge`'s
 example with this body in `Content`. `verbatim:` keeps the text out of the String Catalog:
@@ -59,4 +59,4 @@ Short, in this order:
 3. Registered: every registration made, by name, and the copy source touched.
 4. Verified: the commands you ran and which passed.
 5. Left open: every `TODO` planted and the copy still missing.
-6. Next: the two placeholder files to replace, by path.
+6. Next: the two placeholder files to replace, by path, the SwiftUI one first.
