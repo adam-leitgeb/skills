@@ -29,7 +29,7 @@ Outside this rule's scope — keep writing these where other skills or rules cal
 
 - `// MARK: -` section markers — organization, not commentary.
 - `TODO` markers a scaffolding workflow plants deliberately (`new-kmp-feature`) —
-  work-tracking, resolved before hand-off.
+  work-tracking: those the request leaves open stay and are listed in its report.
 - Machine-directive and provenance comments: generated-file headers
   (`// GENERATED — do not edit`), lint suppressions, license headers.
 - A rationale another rule explicitly requires, e.g. the test-placement doc

@@ -11,9 +11,9 @@ app with no shared Kotlin module. Both bind new code only. State shape is `ios-v
 
 ## Layout
 
-The app target holds `App/` (the `@main` struct, `DependencyContainer.swift`), `Features/`, and
-the promoted `Domain/` and `Data/`. Code a widget or watch target also compiles goes in a root
-`Shared/` folder, laid out the same way. A feature folder is the feature name, `Features/EventList`:
+The app target holds `App/` (the `@main` struct, `DependencyContainer.swift`), `Features/`,
+`Common/` (`swiftui-patterns`) and the promoted `Domain/` and `Data/`. Code a widget or watch
+target also compiles goes in a root `Shared/` folder, laid out the same way. `Features/EventList`:
 
 | File | Holds |
 |---|---|

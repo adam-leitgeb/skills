@@ -20,9 +20,11 @@ are `ui-conventions`.
   enabled or disabled comes from a derived property, never a stored flag.
 - Conditional pieces are `@ViewBuilder` private computed properties. A block longer
   than a screen, or any repeated row, becomes a private view.
-- A sub-view that outgrows the screen file gets a sibling file. Shared pieces live in
-  `Common/`, grouped by kind (`Constants`, `Extensions`, `Modifiers`, `Views`). Read the
-  project's tree before adding a file or folder: feature folders differ per project.
+- A sub-view that outgrows the screen file gets a sibling file. App-wide pieces that are not
+  design-system components live in `Common/`, grouped by kind (`Constants`, `Extensions`,
+  `Modifiers`, `Views` such as `BaseScrollView` or `PhoneNumberRow`); design-system components
+  live in the project's design library, whose folder in a KMP app is `kmp-swiftui-bridge`'s. Read
+  the project's tree before adding a file or folder: feature folders differ per project.
 
 ## Errors
 

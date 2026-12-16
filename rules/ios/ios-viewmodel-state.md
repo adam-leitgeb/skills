@@ -57,4 +57,4 @@ it is `ios-architecture`; the screen's structure is `swiftui-patterns`.
   SwiftUI may evaluate that again on re-creating the view and drop the result, so `init` only stores
   dependencies; an action called from the project's `.onFirstAppear`, else `.onAppear`, starts loading.
 - `Content` takes `state` and a closure per action. A two-way control or a sheet gets
-  `Binding(get: { state.title }, set: onTitleChange)`: the setter is an action, never a write to state.
+  `Binding(get: { state.title }, set: onChangeTitle)`: the setter is an action, never a write to state.

@@ -25,7 +25,7 @@ private fun Content(state: {FeatureName}ViewModel.UiState) { … }
 
 - `{FeatureName}Screen` holds ViewModel injection and lifecycle only. `Content` holds the project's
   screen scaffold and the UI, and takes only `state`, whose fields are the callbacks
-  (`state.onContinueTap()`, `kmp-viewmodel-state`).
+  (`state.onTapContinue()`, `kmp-viewmodel-state`).
 - An older screen whose state has no callbacks passes `Content` one lambda per action, named like
   the action (`ui-conventions`); never one string-dispatched `onAction`, never the ViewModel.
 - `collectAsStateWithLifecycle()`, never `collectAsState()`.
