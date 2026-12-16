@@ -31,7 +31,7 @@ opt_in_rules:
 force_unwrapping:
   severity: error
 file_header:
-  forbidden_pattern: 'Created by'
+  forbidden_pattern: 'Created by|SWIFTLINT_CURRENT_FILENAME|Copyright.*All rights reserved'  # Xcode's template header
 line_length:                # H: 120, not the guide's 100
   warning: 120
   ignores_urls: true
@@ -78,7 +78,7 @@ custom_rules:
     severity: warning
   multiple_trailing_closures:  # G: several closure arguments are all labeled inside the parentheses
     name: "Multiple trailing closures"
-    regex: '\}\s*\w+:\s*\{'
+    regex: '\}\s*(?!default:)\w+:\s*\{'   # not a switch expression's default: { … }
     excluded_match_kinds: [comment, doccomment, string]
     message: "Label every closure argument inside the parentheses, Button(action: { ... }, label: { ... }), never Button { ... } label: { ... }. A function reference plus one trailing closure, Button(action: onTap) { ... }, is fine."
     severity: warning

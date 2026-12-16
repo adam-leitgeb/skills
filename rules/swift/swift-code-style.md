@@ -6,8 +6,9 @@ paths:
 # Swift code style
 
 Swift follows [Google's Swift Style Guide](https://google.github.io/swift/), which includes
-Apple's API Design Guidelines and decides anything not stated here or in another rule. When
-to write a comment is `code-comments`; action and closure names are `ui-conventions`.
+Apple's API Design Guidelines and decides anything not stated here, in another rule or in the
+synced SwiftLint base; where the base and the guide disagree, the base wins. When to write a
+comment is `code-comments`; action and closure names are `ui-conventions`.
 
 ## SwiftLint
 
