@@ -10,8 +10,9 @@ Apple's API Design Guidelines and decides anything not stated here or in another
 to write a comment is `code-comments`; action and closure names are `ui-conventions`.
 
 SwiftLint enforces the mechanical part. Where the project has a `.swiftlint.yml`, run
-`swiftlint lint <changed files>` from its folder after changing Swift and fix what it
-reports. That file inherits the synced base through `parent_config:`, pointing at
+`swiftlint lint --config <path to it> <changed files>` after changing Swift and fix what
+it reports; without `--config` a run from another folder drops the base without saying so.
+That file inherits the synced base through `parent_config:`, pointing at
 `.claude/lint/swiftlint-base.yml`; project paths and custom rules go in it, not in the base.
 
 ## Files and formatting
@@ -24,8 +25,8 @@ reports. That file inherits the synced base through `parent_config:`, pointing a
   unbreakable text such as a URL in a comment are exempt.
 - No `// Created by …` header from Xcode's template; a license or generated-file header
   stays.
-- An array or dictionary literal with each element on its own line ends every element with
-  a comma, the last included.
+- An array or dictionary literal that spans lines closes its bracket on a line of its own
+  and ends every element with a comma, the last included.
 - A doc comment is `///`, never `/** … */`; any other comment is `//`, never `/* … */`.
 
 ## Optionals and force operations

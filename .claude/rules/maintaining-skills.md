@@ -14,13 +14,14 @@ sync. A skill (a workflow) is a folder `skills/<category>/<name>/SKILL.md`; a ru
 config inherits is a file `lint/<category>/<name>`, installed into `.claude/lint/`. A
 **category** is a path that exists under `skills/`, `rules/`, `lint/`, or several (e.g.
 `kmp`, `productivity`). `project-types.conf` maps each project type to its categories, and
-`scripts/update-skills.sh` installs every skill and rule in a type's categories.
+`scripts/update-skills.sh` installs every skill, rule and lint config in a type's
+categories.
 
 ## Nothing to do
 
-Adding, editing or removing a skill or rule inside an **existing** category. The
-sync globs the category, so it ships on the next sync. A skill is a `SKILL.md`
-whose `name:` equals its folder plus a `description:`; a rule is a markdown file
+Adding, editing or removing a skill, rule or lint config inside an **existing**
+category. The sync globs the category, so it ships on the next sync. A skill is a
+`SKILL.md` whose `name:` equals its folder plus a `description:`; a rule is a markdown file
 with a `paths:` list of globs in a frontmatter block that starts on line 1, or no
 frontmatter at all if it must hold in every session. Which one to write, and how
 to write it, is the `skill-authoring` rule.
@@ -38,7 +39,8 @@ to write it, is the `skill-authoring` rule.
 ## Before committing
 
 Run `make check`. It fails on an unmapped category, a category the conf names that
-does not exist, bad frontmatter, a SwiftLint config that does not load (when swiftlint
-is installed), and a sync that fails for any type; CI runs the same on every pull
-request. Never edit a synced copy in a consuming project; edit
-the file here and the next session's sync overwrites the copy.
+does not exist, bad frontmatter, a SwiftLint config SwiftLint complains about (skipped
+where swiftlint is not installed), and a sync that fails for any type. CI runs the same
+on every pull request, on Linux and on macOS with SwiftLint installed. Never edit a
+synced copy in a consuming project; edit the file here and the next session's sync
+overwrites the copy.

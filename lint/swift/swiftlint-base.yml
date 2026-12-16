@@ -24,8 +24,9 @@ opt_in_rules:
   - collection_alignment                      # K
   - unneeded_parentheses_in_closure_argument  # K
 
-# Warnings everywhere; only the force-operation ban is an error
-# (force_cast and force_try are errors by default).
+# Severity: the force-operation ban is an error (force_cast and force_try by default),
+# and SwiftLint's size metrics keep their default error thresholds. Everything else
+# warns, so the rules SwiftLint ships at error level are lowered here.
 force_unwrapping:
   severity: error
 file_header:
@@ -33,33 +34,44 @@ file_header:
 line_length:                # H: 120, not the guide's 100
   warning: 120
   ignores_urls: true
-trailing_comma:             # G: required when each element is on its own line
+trailing_comma:             # G: flags every literal that spans lines, not only one element per line
   mandatory_comma: true
 trailing_closure:
   only_single_muted_parameter: true
 multiline_arguments:
   first_argument_location: next_line
-  only_enforce_after_first_closure_on_first_line: false
-collection_alignment:
-  align_colons: false
 cyclomatic_complexity:
   ignores_case_statements: true
 identifier_name:
-  excluded: [id, to]
+  min_length:
+    warning: 3
+  max_length:
+    warning: 40
+  validates_start_with_lowercase: warning
+  unallowed_symbols_severity: warning
+  excluded: [id, to, _body]   # _body is the name SwiftUI's TextFieldStyle requires
 type_name:
-  max_length: 80
-  excluded: [Id, iOSApp]    # iOSApp is the KMP template's app struct
+  max_length:
+    warning: 80
+  validates_start_with_lowercase: warning
+  unallowed_symbols_severity: warning
+  excluded: [Id, iOSApp]      # iOSApp is the KMP template's app struct
+generic_type_name:
+  validates_start_with_lowercase: warning
+  unallowed_symbols_severity: warning
+shorthand_operator:
+  severity: warning
 
 custom_rules:
   pattern_binding_hoisted:  # H: the opposite of the guide
     name: "Pattern binding"
-    regex: '\bcase\s+(?!let\b|var\b)[^:=\n]*\((?:[^()\n]*,\s*)?(let|var)\s'
+    regex: '\b(?:case|catch)\s+(?!let\b|var\b)[^:=\n]*\((?:[^()\n]*,\s*)?(?:\w+:\s*)?(let|var)\s'
     excluded_match_kinds: [comment, doccomment, string]
-    message: "Hoist let or var in front of the pattern: case let .foo(x), not case .foo(let x)."
+    message: "Hoist let or var in front of the pattern: case let .foo(x), not case .foo(let x). Disable this for a line that mixes let with var or matches an existing value, where hoisting changes the meaning."
     severity: warning
   block_comment:            # G
     name: "Block comment"
-    regex: '/\*'
+    regex: '(?<![\w/*.])/\*'   # not the /* inside a glob or a path in a // comment
     match_kinds: [comment, doccomment]
     message: "Use /// for doc comments and // for other comments, never /* */ or /** */."
     severity: warning

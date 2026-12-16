@@ -87,12 +87,13 @@ write_conf() {
     echo "# Edit, then run \`make update_skills\` (or start a new Claude Code session)."
     echo "#"
     echo "# type:     one of $(available_types | paste -sd'/' -) — picks the categories of"
-    echo "#           skills and rules (see project-types.conf in the skills repo);"
+    echo "#           skills, rules and lint configs (see project-types.conf in the"
+    echo "#           skills repo);"
     echo "#           \`none\` starts empty, so \`include:\` alone defines the set."
-    echo "# exclude:  skills or rules from those categories this project does not want."
-    echo "# include:  skills or rules from other categories this project wants anyway."
-    echo "#           Names are the skill folder / rule file names; list several per"
-    echo "#           line or repeat the key."
+    echo "# exclude:  what this project does not want from those categories."
+    echo "# include:  what this project wants anyway from other categories."
+    echo "#           Names are the skill folder, or the rule or lint file without its"
+    echo "#           extension; list several per line or repeat the key."
     echo "# autosync: off — do not install the SessionStart hook that re-syncs on"
     echo "#           every new Claude Code session (default: on)."
     echo "type: $1"
@@ -175,7 +176,7 @@ if [[ -f "$MANIFEST" ]]; then
     case "$line" in
       skill:*)       rm -rf "${CLAUDE_SKILLS:?}/$name"; PREVIOUSLY_MANAGED+=(".claude/skills/$name") ;;
       claude-rule:*) rm -f  "${CLAUDE_RULES:?}/$name";  PREVIOUSLY_MANAGED+=(".claude/rules/$name") ;;
-      lint:*)        rm -f  "${CLAUDE_LINT:?}/$name";   PREVIOUSLY_MANAGED+=(".claude/lint/$name") ;;
+      lint:*)        rm -f  "${CLAUDE_LINT:?}/$name" ;;   # never committed by a sync: nothing to untrack
       rule:*)        rm -f  "${CURSOR_RULES:?}/$name";  PREVIOUSLY_MANAGED+=(".cursor/rules/$name") ;;
     esac
   done < "$MANIFEST"
@@ -284,8 +285,11 @@ for name in $INCLUDE; do
     < <(find "$SKILLS_ROOT" -type f -path "*/$name/SKILL.md")
   while IFS= read -r rule_md; do install_rule "$rule_md"; found=1; done \
     < <(find "$RULES_ROOT" -type f -name "$name.md")
-  while IFS= read -r lint_file; do install_lint "$lint_file"; found=1; done \
-    < <(find "$LINT_ROOT" -type f -name "$name.*" 2>/dev/null)
+  while IFS= read -r lint_file; do
+    base="$(basename "$lint_file")"
+    [[ "${base%.*}" == "$name" ]] || continue   # not swiftlint-base.v2.yml for swiftlint-base
+    install_lint "$lint_file"; found=1
+  done < <(find "$LINT_ROOT" -type f -name "$name.*" 2>/dev/null)
   [[ -n "$found" ]] || echo "  warning: include: no skill, rule or lint config named '$name' in the skills repo" >&2
 done
 for name in $EXCLUDE; do
@@ -351,7 +355,6 @@ if git -C "$PROJECT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   managed_paths=(.claude/skills/.managed .claude/skills/.gitignore .claude/rules/.gitignore)
   for name in ${INSTALLED_SKILLS[@]+"${INSTALLED_SKILLS[@]}"};             do managed_paths+=(".claude/skills/$name"); done
   for name in ${INSTALLED_CLAUDE_RULES[@]+"${INSTALLED_CLAUDE_RULES[@]}"}; do managed_paths+=(".claude/rules/$name"); done
-  for name in ${INSTALLED_LINT[@]+"${INSTALLED_LINT[@]}"};                 do managed_paths+=(".claude/lint/$name"); done
   for path in ${PREVIOUSLY_MANAGED[@]+"${PREVIOUSLY_MANAGED[@]}"};         do managed_paths+=("$path"); done
   tracked="$(git -C "$PROJECT_DIR" ls-files -z -- "${managed_paths[@]}" 2>/dev/null | tr '\0' '\n' || true)"
   if [[ -n "$tracked" ]]; then
@@ -428,7 +431,7 @@ if [[ -n "$QUIET" ]]; then
   [[ -z "$CONF_CREATED" ]]   || echo "skills: created .claude/skills.conf (type $TYPE) — edit it to opt skills in or out"
   [[ -z "$HOOK_INSTALLED" ]] || echo "skills: added a SessionStart hook to .claude/settings.json — new sessions now sync on their own"
 else
-  echo "Installed ${#INSTALLED_SKILLS[@]} skills + ${#INSTALLED_CLAUDE_RULES[@]} rules into $PROJECT_DIR"
+  echo "Installed ${counts#*: } into $PROJECT_DIR"
   echo "Manifest: $MANIFEST (synced files are gitignored; project-specific ones in the same folders are not)"
   [[ "$UNTRACKED" == 0 ]]    || echo "Untracked $UNTRACKED synced files an earlier sync committed (staged as deletions) — commit that once"
   [[ -z "$CONF_CREATED" ]]   || echo "Created $CONF (type $TYPE) — edit it to opt skills in or out"

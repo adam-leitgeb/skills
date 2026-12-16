@@ -87,11 +87,25 @@ included:
 ```
 
 Project paths, exclusions and project-specific custom rules go in that file. A rule
-change goes in `lint/swift/swiftlint-base.yml` here. Because the base is not committed,
-anything that lints outside a Claude Code session (an Xcode build phase, CI) has to run
-`make update_skills` first. To adopt it in a project with existing findings, run
-`swiftlint --fix` once, then either fix the rest or record them with
-`swiftlint lint --write-baseline` and lint against that baseline.
+change goes in `lint/swift/swiftlint-base.yml` here.
+
+SwiftLint does not fail when the base is missing or not found: it prints one line, lints
+with the project's file and its own defaults, and exits 0, so the force-unwrap ban and
+the custom rules are silently off. Two cases cause it:
+
+- The base is not committed, so a fresh clone has none until its first sync. Anything
+  that lints outside a Claude Code session (an Xcode build phase, CI) runs
+  `make update_skills` first.
+- SwiftLint resolves `parent_config` only for the config it was started with. Run it
+  from the folder holding `.swiftlint.yml`, or pass `--config <path>/.swiftlint.yml`.
+
+To adopt the base in a project with existing findings, run `swiftlint --fix` once, then
+fix the rest or record them and lint against the record:
+
+```sh
+swiftlint lint --write-baseline .swiftlint-baseline.json
+swiftlint lint --baseline .swiftlint-baseline.json
+```
 
 ## Per-project config: `.claude/skills.conf`
 
@@ -105,13 +119,14 @@ include: go-naming
 
 - `type:` — one of the types in `project-types.conf`; picks the categories.
   `none` picks nothing, so `include:` alone defines the set.
-- `exclude:` — skill or rule names from those categories the project does not
-  want. A name that nothing in the type matches prints a warning (typo guard).
+- `exclude:` — skill, rule or lint config names from those categories the project
+  does not want. A name that nothing in the type matches prints a warning (typo guard).
 - `include:` — names from any other category the project wants anyway; the sync
   finds them by name across the whole repo.
 - `autosync: off` — do not install the session-start hook (default: on).
 
-Names are the skill folder / rule file names. Several per line, or repeat a key;
+Names are the skill folder, or the rule or lint file without its extension
+(`swiftlint-base`). Several per line, or repeat a key;
 `#` starts a comment line. The sync creates the file on the first run (from
 `TYPE=`, or from the type a pre-`skills.conf` manifest recorded, or by asking in
 a terminal). Edit it, re-run, done.
@@ -168,7 +183,8 @@ the sync globs the category. A **new category** (a new folder under `skills/`,
 `rules/` or `lint/`) must be mapped to at least one type in `project-types.conf`, or it is
 never installed anywhere. `make check` catches that, along with broken frontmatter,
 and runs the sync once per type into a throwaway folder; the workflow in
-`.github/workflows/` runs the same check on every pull request. The rule in
+`.github/workflows/` runs the same check on every pull request, on Linux and on macOS
+(with SwiftLint installed, so the configs under `lint/` are loaded). The rule in
 `.claude/rules/maintaining-skills.md` is in context whenever a session touches
 these files.
 

@@ -5,13 +5,14 @@
 #   make check          (CI runs the same on every pull request)
 #
 # Fails when:
-#   * a category folder under skills/ or rules/ is mapped to no type in
+#   * a category folder under skills/, rules/ or lint/ is mapped to no type in
 #     project-types.conf (it would never be installed anywhere)
 #   * project-types.conf names a category that does not exist on disk
 #   * a SKILL.md lacks `name:` / `description:` frontmatter, its `name:` differs
 #     from its folder, or it carries `paths:` (a convention belongs in rules/)
 #   * a rule has `paths:` that is not a YAML list inside a closed frontmatter block
-#   * a SwiftLint config under lint/ does not load (checked when swiftlint is installed)
+#   * a SwiftLint config under lint/ makes SwiftLint complain (checked when swiftlint
+#     is installed; REQUIRE_SWIFTLINT=1 turns a missing swiftlint into a failure)
 #   * the sync fails for any type (run once per type into a throwaway folder)
 set -uo pipefail
 
@@ -88,20 +89,24 @@ while IFS= read -r rule_md; do
 done < <(find rules -mindepth 2 -name '*.md' | LC_ALL=C sort)
 
 # --- lint configs --------------------------------------------------------------
-# SwiftLint reports a config it cannot use (bad YAML, unknown rule or option) on
-# stderr and still exits 0, so any such line fails the check.
+# SwiftLint reports a config problem (bad YAML, an unknown rule or option, options for
+# a rule that is not enabled) on stderr and still exits 0. A clean sample prints
+# nothing, so any stderr output or a non-zero exit fails the check.
 if command -v swiftlint >/dev/null 2>&1; then
   while IFS= read -r config; do
     tmp="$(mktemp -d)"
     printf 'let value = 1\n' > "$tmp/Sample.swift"
-    out="$(swiftlint lint --quiet --config "$config" "$tmp" 2>&1 || true)"
-    if grep -qiE 'invalid|not a valid rule|could not|unknown|error: ' <<<"$out"; then
-      fail "$config does not load cleanly in SwiftLint:"$'\n'"$out"
+    rc=0
+    err="$(swiftlint lint --quiet --config "$config" "$tmp" 2>&1 >/dev/null)" || rc=$?
+    if [[ -n "$err" || "$rc" != 0 ]]; then
+      fail "$config does not load cleanly in SwiftLint (exit $rc):"$'\n'"$err"
     else
       echo "ok: $config loads in $(swiftlint version)"
     fi
     rm -rf "$tmp"
   done < <(find lint -type f -name 'swiftlint*.yml' 2>/dev/null | LC_ALL=C sort)
+elif [[ -n "${REQUIRE_SWIFTLINT:-}" ]]; then
+  fail "swiftlint is not installed, and REQUIRE_SWIFTLINT is set"
 else
   echo "skip: swiftlint not installed — lint configs not loaded"
 fi
