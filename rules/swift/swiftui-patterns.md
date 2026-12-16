@@ -5,8 +5,9 @@ paths:
 
 # SwiftUI patterns
 
-In a KMP project, how a view reaches the shared ViewModel is `kmp-swiftui-bridge`. The
-View suffix, action names and section order are `ui-conventions`.
+How a view reaches its ViewModel is the binding's: `kmp-swiftui-bridge` in a KMP project,
+`ios-viewmodel-state` in a Swift-only app. The View suffix, action names and section order
+are `ui-conventions`.
 
 ## Screen structure
 
@@ -25,12 +26,13 @@ View suffix, action names and section order are `ui-conventions`.
 
 ## Errors
 
-- Most errors live in state and render in place: a message field on the state or a
-  sub-state, shown as styled text where the error happened, with no alert modifier.
+- Most errors live in state and render in place: a message the state or a sub-state
+  exposes, shown as styled text where the error happened, with no alert modifier.
 - A screen-blocking error (failed load, failed purchase) is an alert driven by state:
-  a derived optional `errorAlert` (title, optional message, actions), cleared by a
-  dismiss action and attached with the project's alert extension in
-  `Common/Extensions/`.
+  a derived optional `errorAlert` (title, optional message), cleared by a dismiss action
+  and attached with the project's alert extension in `Common/Extensions/`. The binding
+  says whether the message is stored or derived and whether the alert carries its actions
+  or the view passes them.
 - The ViewModel's dismiss action returns unless the error is still present: an alert
   button also fires `onClose`, and an unguarded dismiss clobbers a retry in flight.
 

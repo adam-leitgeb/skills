@@ -11,6 +11,8 @@
 #   * a SKILL.md lacks `name:` / `description:` frontmatter, its `name:` differs
 #     from its folder, or it carries `paths:` (a convention belongs in rules/)
 #   * a rule has `paths:` that is not a YAML list inside a closed frontmatter block
+#   * a rule is over 60 lines (the whole file) or a skill body over 120 (SKILL.md
+#     without its frontmatter): the budgets of the `skill-authoring` rule
 #   * a SwiftLint config under lint/ makes SwiftLint complain (checked when swiftlint
 #     is installed)
 #   * the sync fails for any type (run once per type into a throwaway folder), or
@@ -89,6 +91,21 @@ while IFS= read -r rule_md; do
     fail "$rule_md: \`paths:\` must be a YAML list inside a frontmatter block that starts on line 1 and is closed"
   fi
 done < <(find rules -mindepth 2 -name '*.md' | LC_ALL=C sort)
+
+# --- line budgets --------------------------------------------------------------
+# The `skill-authoring` rule: a rule up to 60 lines counting the whole file, a skill
+# body up to 120. A skill's side files are reference material and have no budget.
+RULE_BUDGET=60
+SKILL_BUDGET=120
+while IFS= read -r rule_md; do
+  n="$(awk 'END { print NR }' "$rule_md")"
+  (( n <= RULE_BUDGET )) || fail "$rule_md: $n lines, over the $RULE_BUDGET-line rule budget"
+done < <(find rules -mindepth 2 -name '*.md' | LC_ALL=C sort)
+while IFS= read -r skill_md; do
+  # Body = everything after the frontmatter block that starts on line 1.
+  n="$(awk 'NR==1 && /^---[[:space:]]*$/ { fm=1; next } fm==1 && /^---[[:space:]]*$/ { fm=2; next } fm!=1 { n++ } END { print n+0 }' "$skill_md")"
+  (( n <= SKILL_BUDGET )) || fail "$skill_md: body is $n lines, over the $SKILL_BUDGET-line skill budget"
+done < <(find skills -mindepth 2 -name SKILL.md | LC_ALL=C sort)
 
 # --- lint configs --------------------------------------------------------------
 # SwiftLint reports a config problem (bad YAML, an unknown rule or option, options for
