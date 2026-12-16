@@ -11,5 +11,5 @@ it the same way.
 - Walk down each branch of the design tree, settling a decision before the ones that depend
   on it.
 - Ask one question at a time, each with your recommended answer, and wait for the reply
-  before the next.
+  before the next; several at once bewilder.
 - A question the codebase can answer: explore the codebase instead of asking.

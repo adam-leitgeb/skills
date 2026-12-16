@@ -7,8 +7,8 @@ disable-model-invocation: true
 
 # QA the change
 
-Test what was just implemented in the simulator of every platform it ships on, then fix and
-retest.
+Test what was just implemented in the simulators of every platform it ships on, then fix
+and retest.
 
 1. Work out what to test from the argument, the session and the diff: the happy path, then
    the edge cases and error states worth checking.
