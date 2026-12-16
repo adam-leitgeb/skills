@@ -39,9 +39,9 @@ the promoted `Domain/` and `Data/`. Code a widget or watch target also compiles 
 ## Dependency injection and navigation
 
 - No DI framework. `DependencyContainer` has a `static let shared`; every repository, use case
-  and ViewModel is a `private(set) lazy var` on it, so each exists once, and a repository or
-  use case is typed as its protocol. A ViewModel that takes an argument is built by a method
-  on it instead, `makeEventDetailViewModel(id:)`.
+  and ViewModel is a `private(set) lazy var` on it, a repository or use case typed as its
+  protocol. A ViewModel that takes an argument or must start fresh each time its screen opens
+  (a create form) is built by a method on it instead, `makeEventDetailViewModel(id:)`.
 - A repository, use case or ViewModel takes its dependencies through `init` and never reads
   `DependencyContainer.shared`; a screen reads it for its own ViewModel.
 - Navigation is SwiftUI's own, with no router or coordinator. A sheet or cover is presented
