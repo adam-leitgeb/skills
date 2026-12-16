@@ -35,8 +35,8 @@ private fun Content(state: {FeatureName}ViewModel.UiState) { … }
 - A `@Preview(showBackground = true)` builds state through the shared `+Preview` factories, never
   `UiState(...)` (`state-model-preview-helpers`). Each factory is imported by name and called on
   the companion: `{FeatureName}ViewModel.UiState.previewSingle()`.
-- Register the route in `app/App.kt`: `composable<{FeatureName}Scene> { {FeatureName}Screen(navController) }`;
-  the `{FeatureName}Scene` object is declared in `mapToDestination.kt` (`new-kmp-feature`).
+- The route is `{FeatureName}Scene`, a `@Serializable object` in `library/navigation/mapToDestination.kt`
+  beside the `when` that maps the shared scene to it; `app/App.kt` registers `composable<{FeatureName}Scene>`.
 - The back button shows only where iOS shows one.
 - Decompose as the iOS view does: a `private @Composable` for a block over 50 to 100 lines, a
   repeated row or a distinct section, named `{Name}Section` or `{Name}Row`. Group with `// MARK: -`
