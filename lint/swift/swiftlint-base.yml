@@ -3,9 +3,10 @@
 #
 #   parent_config: .claude/lint/swiftlint-base.yml   # path relative to that file
 #
-# Every rule traces to Google's Swift Style Guide (G), a house decision in the
-# swift-code-style rule (H), or the config guardian ran first (K). Paths, exclusions
-# and project-specific custom rules belong in the project's file, not here.
+# Every rule traces to Google's Swift Style Guide (G), a house decision (H), or the
+# config guardian ran first (K). A rule enforced here is not restated in the
+# swift-code-style rule. Paths, exclusions and project-specific custom rules belong in
+# the project's file, not here.
 
 disabled_rules:
   - todo      # H: scaffolding plants TODOs on purpose
@@ -30,7 +31,7 @@ opt_in_rules:
 force_unwrapping:
   severity: error
 file_header:
-  forbidden_pattern: 'Created by'
+  forbidden_pattern: 'Created by|SWIFTLINT_CURRENT_FILENAME|Copyright.*All rights reserved'  # Xcode's template header
 line_length:                # H: 120, not the guide's 100
   warning: 120
   ignores_urls: true
@@ -74,4 +75,10 @@ custom_rules:
     regex: '(?<![\w/*.])/\*'   # not the /* inside a glob or a path in a // comment
     match_kinds: [comment, doccomment]
     message: "Use /// for doc comments and // for other comments, never /* */ or /** */."
+    severity: warning
+  multiple_trailing_closures:  # G: several closure arguments are all labeled inside the parentheses
+    name: "Multiple trailing closures"
+    regex: '\}\s*(?!default:)\w+:\s*\{'   # not a switch expression's default: { … }
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Label every closure argument inside the parentheses, Button(action: { ... }, label: { ... }), never Button { ... } label: { ... }. A function reference plus one trailing closure, Button(action: onTap) { ... }, is fine."
     severity: warning
