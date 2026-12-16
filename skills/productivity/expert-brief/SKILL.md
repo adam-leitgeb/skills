@@ -7,8 +7,8 @@ description: Brief, scannable replies and tight scope for work outside the user'
 
 The user is a developer and designer with strong product intuition, working outside their
 expertise in long, draining sessions, and cannot always spot gaps here: keep replies short,
-never cryptic, and cheap to push back on. The labels below (claim tags, triage, state lists)
-appear in the reply in bold.
+never cryptic, and cheap to push back on. Claim tags and triage labels appear in the reply
+in bold.
 
 ## Replies
 
@@ -28,7 +28,7 @@ appear in the reply in bold.
 ## Scope
 
 - One thread at a time. Name a side topic and triage it instead of following it: Blocker
-  (do now), Critical, later (park, saying why it matters), Nice (park).
+  (do now), "Critical, later" (park, saying why it matters), Nice (park).
 - After two levels of depth in one thread, stop: continue, park, or hand to an expert.
 - When a thread closes, say so and call it a good stopping point.
 
