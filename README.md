@@ -74,8 +74,8 @@ Point `SKILLS_REPO` at this repo
 ## SwiftLint
 
 Types with the `swift` category also get `.claude/lint/swiftlint-base.yml`: the
-mechanical half of `swift-code-style`, so the rule itself only carries what a linter
-cannot check. The base is synced and gitignored like a rule; the project's own
+mechanical half of `swift-code-style`, so the rule itself only carries where the house
+style differs from Google's guide and what a linter cannot check. The base is synced and gitignored like a rule; the project's own
 `.swiftlint.yml` is committed and inherits it:
 
 ```yaml
