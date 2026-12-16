@@ -50,11 +50,11 @@ it is `ios-architecture`; the screen's structure is `swiftui-patterns`.
   an extension in `Presentation/EventCreateError+Message.swift`.
 - An action is a synchronous method; one with async work writes the in-flight status, then starts
   a `Task`. An error-dismiss action starts with `guard case .failed = state.status else { return }`.
-- Keep a task in a property only when a later action cancels it. That action writes the next
-  status; the cancelled task checks `Task.isCancelled` after each `await` and in its `defer`,
-  and then writes nothing.
+- Keep a task in a property only when a later action cancels it; one that restarts the same work
+  always does. It writes the next status, so the cancelled task checks `Task.isCancelled` after
+  each `await` and in its `defer` and writes nothing, overriding `viewmodel-state`'s cleanup.
 - The screen holds `@State private var viewModel = DependencyContainer.shared.makeEventCreateViewModel()`.
-  SwiftUI may evaluate that again when it re-creates the view and drop the result, so `init`
-  only stores dependencies and loading starts in an action the screen calls from `.onAppear`.
+  SwiftUI may evaluate that again on re-creating the view and drop the result, so `init` only stores
+  dependencies; an action called from the project's `.onFirstAppear`, else `.onAppear`, starts loading.
 - `Content` takes `state` and a closure per action. A two-way control or a sheet gets
   `Binding(get: { state.title }, set: onTitleChange)`: the setter is an action, never a write to state.
