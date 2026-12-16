@@ -48,8 +48,8 @@ For each condition ask: while it is true, can the user still see and use the con
   starts. The action's guard is then the derived enabled state, with no extra flag.
 - One assignment per outcome; never re-read state to decide whether to undo a write. The one
   read is cleanup: a status still in flight at the end (a dropped stale result) goes back to idle.
-- Cancelled work writes nothing, cleanup included: the action that cancelled it has written the
-  next status, and a late cleanup would reset it.
+- Cancelled work writes nothing, cleanup included: the action that cancels it writes the next
+  status, also when it starts nothing new, and a late cleanup would reset that.
 - A dismiss action returns unless its failure is still the status: an alert button also
   fires the dismiss, and an unguarded one clobbers a retry in flight.
 - When input can change mid-flight, compare the result against the current input before

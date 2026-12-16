@@ -55,6 +55,6 @@ sealed class SubmitStatus {
   thrown taxonomy is invisible at the call site. The type is `sealed class DomainResult<out T, out E>`
   with `Success<out T>(val data: T)` and `Failure<out E>(val error: E)`; the ViewModel maps it in
   one `when`, with no `catch`. Existing throwing use cases are fine; migrate only with a reason.
-- Every launch resets a status still in flight in `finally`, only `if (isActive)`: cancelled, it
-  writes nothing. Catch `CancellationException` before a broad `catch` and `return@launch`.
+- `finally` resets a status still in flight only `if (currentCoroutineContext().isActive)`, never
+  `viewModelScope`'s or a stored job's. Catch `CancellationException` before a broad `catch`, then return.
 - The error mapping is `fun SubmitError.toMessage(): String` in `presentation/SubmitError+Message.kt`.
