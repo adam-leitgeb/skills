@@ -48,9 +48,10 @@ private struct Content: View {
   shared design library's alert state and built from stored copy and state callbacks.
   `Content` attaches it through the project's alert extension, so a preview shows it,
   as in `.alert(state.errorAlert, onClose: state.onDismissErrorTap)`.
-- A preview builds state through the shared `+Preview` factories (`.companion.previewSingle()`,
-  `.companion.previewError()`; `state-model-preview-helpers`), never `UiState(...)`, which
-  breaks on every added field and does not exist for a sealed state.
+- A preview builds state through the shared `+Preview` factories, never `UiState(...)`
+  (`state-model-preview-helpers`). It calls them with leading-dot inference,
+  `.companion.previewError()`, and names the type only where inference cannot reach:
+  `ForEach(RowState.companion.previewList(), id: \.id) { … }`.
 - A sealed `UiState`'s variants arrive as `FeatureViewModel.UiStateContent`. A sealed
   interface's members flatten fully (`NavigationStateNone`). Match either with
   `case let content as FeatureViewModel.UiStateContent` or `case is`.
