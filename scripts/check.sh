@@ -13,7 +13,9 @@
 #   * a rule has `paths:` that is not a YAML list inside a closed frontmatter block
 #   * a SwiftLint config under lint/ makes SwiftLint complain (checked when swiftlint
 #     is installed)
-#   * the sync fails for any type (run once per type into a throwaway folder)
+#   * the sync fails for any type (run once per type into a throwaway folder), or
+#     installs a skill without a file of its folder (a skill ships whole, side files
+#     included)
 set -uo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -118,6 +120,13 @@ for t in $(types); do
     rules_n="$(find "$tmp/.claude/rules" -name '*.md' | wc -l | tr -d ' ')"
     lint_n="$({ find "$tmp/.claude/lint" -type f ! -name .gitignore 2>/dev/null || true; } | wc -l | tr -d ' ')"
     echo "ok: type $t -> $skills_n skills, $rules_n rules, $lint_n lint"
+    while IFS= read -r skill_md; do
+      src="$(dirname "$skill_md")"; name="$(basename "$src")"
+      [[ -d "$tmp/.claude/skills/$name" ]] || continue   # not in this type
+      while IFS= read -r rel; do
+        [[ -f "$tmp/.claude/skills/$name/$rel" ]] || fail "type $t: skill $name was installed without $rel"
+      done < <(cd "$src" && find . \( -name '.*' ! -name . \) -prune -o -type f -print | sed 's|^\./||')
+    done < <(find skills -mindepth 2 -name SKILL.md | LC_ALL=C sort)
     [[ "$out" != *warning* ]] || fail "sync for type $t printed warnings:"$'\n'"$out"
   else
     fail "sync for type $t failed:"$'\n'"$out"
