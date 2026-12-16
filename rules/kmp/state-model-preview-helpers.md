@@ -5,97 +5,49 @@ paths:
   - "**/*ViewModel.kt"
 ---
 
-# Preview Helpers for State Models
+# Preview helpers for state models
 
-Every presentation **State model** (the immutable `data class`es a SwiftUI or Compose
-view renders: a screen's `UiState`, row/tile/header states) gets zero-argument
-preview factories in a sibling `+Preview` file, so previews never hand-build state:
+Every presentation state model a view renders (a screen's `UiState`, a row, tile or header
+state) has zero-argument preview factories, so no view preview builds state by hand. How a
+preview calls them is `kmp-swiftui-bridge` for SwiftUI and `android-compose-patterns` for Compose.
 
-- `previewSingle()` — one representative instance
-- `previewList()` — varied instances (edge cases, long text, empty collections), for
-  models the UI renders as a collection only
-- `preview{Variant}()` — a named variant per screen mode or edge case
-  (`previewSending()`, `previewError()`, `previewLongTitle()`)
-
-## Hard rules
-
-1. **No parameters, ever.** Kotlin default arguments do not survive the Swift export,
-   so a parameter becomes a required argument there. A variant is another zero-arg
-   helper. (Defaulted constructor parameters on the model itself,
-   `val title: String = FeatureStrings.title()`, are the convention and stay.)
-2. **Separate file**: `ResultTileState.kt` has `ResultTileState+Preview.kt` beside
-   it, same package and directory. A `UiState` nested in `{FeatureName}ViewModel`
-   gets `{FeatureName}UiState+Preview.kt` in the presentation package, with helpers
-   on `{FeatureName}ViewModel.UiState.Companion`.
-3. **The model declares `companion object`** (empty is fine): helpers are extensions
-   on it, `fun ResultTileState.Companion.previewSingle()`. For a sealed `UiState`
-   the companion sits on the sealed base, since `data object` variants cannot have
-   one, and each factory returns a concrete variant
-   (`fun UiState.Companion.previewContent(): UiState.Content`).
-4. A screen `UiState` is never a list: `previewSingle()` plus named variants, no
-   `previewList()`. Row/tile/item states get both.
-
-## Template
+| Factory | Returns | For |
+|---|---|---|
+| `previewSingle()` | one representative instance | every state model |
+| `previewList()` | varied instances: edge cases, long text, empty collections | a model the UI renders as a collection, never a screen `UiState` |
+| `preview{Variant}()` | a named variant: `previewSending()`, `previewError()`, `previewLongTitle()` | each screen mode or edge case |
 
 ```kotlin
-package {package}.features.result.presentation   // {package}: the project's own root
-
-fun ResultTileState.Companion.previewSingle(): ResultTileState = ResultTileState(
-    title = "Correct", value = "25", icon = AppIcon.Result.CHECKMARK, tint = ThemeColors.green400,
-)
-
-fun ResultTileState.Companion.previewList(): List<ResultTileState> = listOf(
-    ResultTileState(title = "Correct",   value = "48", icon = AppIcon.Result.CHECKMARK, tint = ThemeColors.green400),
-    ResultTileState(title = "Incorrect", value = "2",  icon = AppIcon.Result.MISTAKE_X, tint = ThemeColors.red200),
-    ResultTileState(title = "Skipped",   value = "0",  icon = AppIcon.Result.SKIPPED,   tint = ThemeColors.textTertiary),
-)
-```
-
-```kotlin
-data class ResultTileState(val title: String, val value: String, val icon: AppIcon, val tint: ColorId) {
+data class ResultTileState(val title: String, val value: String) {
     companion object
 }
+
+// ResultTileState+Preview.kt
+fun ResultTileState.Companion.previewSingle(): ResultTileState =
+    ResultTileState(title = "Correct", value = "25")
+
+fun ResultTileState.Companion.previewList(): List<ResultTileState> = listOf(
+    previewSingle(),
+    ResultTileState(title = "Skipped because the time ran out", value = "0"),
+)
 ```
 
-## Consuming
-
-SwiftUI calls through `.companion` with leading-dot inference, so the type name never
-appears and the preview survives a rename; spell the type out only where inference
-cannot reach (a `ForEach` source). Compose imports the extension and calls it on the
-companion.
-
-```swift
-#Preview { ResultTile(state: .companion.previewSingle()) }
-#Preview("List") {
-    ForEach(ResultTileState.companion.previewList(), id: \.title) { ResultTile(state: $0) }
-}
-```
-
-```kotlin
-import {package}.features.result.presentation.previewSingle
-
-@Preview(showBackground = true)
-@Composable
-private fun ResultTilePreview() { ResultTile(state = ResultTileState.previewSingle()) }
-```
-
-## Keep previews in sync with the model
-
-A view preview never builds a bare `UiState(...)`: a sealed `UiState` has no callable
-constructor, and a growing one breaks the preview on every added field. Screen state
-reaches previews only through its factories.
-
-When a property on a State model is added, removed or renamed, update **in the same
-change**, never as a follow-up:
-
-1. every `previewSingle()` / `previewList()` / variant in its `+Preview` file, which
-   construct the model directly and will not compile otherwise; a new field with no
-   sensible default gets a representative stub;
-2. any inline `#Preview` / `@Preview` that still constructs a row or tile state
-   directly. Screen `UiState` is covered by item 1.
-
-## Migrating older `mock()` helpers
-
-When touching a file with `mock()` / `mockList()`: rename to `previewSingle()` /
-`previewList()`, move them into `{ModelName}+Preview.kt`, drop any parameters, and
-update the SwiftUI/Compose call sites.
+- A factory takes no parameters: Kotlin default arguments do not survive the Swift export, so a
+  parameter becomes a required argument there. A variant is another factory. Defaults on the
+  model's own constructor stay.
+- The factories are extensions on the model's `companion object`, which the model declares even
+  when empty, in `{Model}+Preview.kt` beside the model: same package, same folder.
+- A `UiState` nested in `{FeatureName}ViewModel` gets `{FeatureName}UiState+Preview.kt` in the
+  presentation package, with factories on `{FeatureName}ViewModel.UiState.Companion`.
+- A sealed `UiState` declares the companion on the sealed base, since a `data object` variant
+  cannot have one, and each factory returns its concrete variant:
+  `fun UiState.Companion.previewContent(): UiState.Content`.
+- A factory passes literal copy for the strings the view shows, the one exception to
+  `ui-conventions`: a preview renders a localized default as the raw key (`kmp-viewmodel-state`).
+- When a property of a state model is added, removed or renamed, update in the same change, never
+  as a follow-up: every factory in its `+Preview` file, giving a new field with no sensible
+  default a representative value, and every inline `#Preview` or `@Preview` that still builds a
+  row or tile state directly.
+- When touching a file that has older `mock()` or `mockList()` helpers, rename them to
+  `previewSingle()` and `previewList()`, move them into `{Model}+Preview.kt`, drop their
+  parameters and update the SwiftUI and Compose call sites.

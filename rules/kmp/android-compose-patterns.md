@@ -4,90 +4,57 @@ paths:
   - "**/*Screen.kt"
 ---
 
-# Android Compose Patterns
+# Android Compose patterns
 
-In a KMP project the shared ViewModel and the SwiftUI screen usually exist first.
-**iOS is the source of truth**: read the whole iOS view
-(`iosApp/iosApp/Features/{FeatureName}/{FeatureName}View.swift`) before writing
-the Compose screen, then mirror its structure, state reads and callbacks. The
-shared `UiState` compile-checks most mismatches.
-
-> Design-system assumption: `Spacing` constants, `AppTypography`, `ThemeColors`,
-> `AppIcon` and `CO*` components (`COScaffold`, `COPrimaryButton`, …). Without
-> one, map to Material 3 with shared design tokens; the structure below still holds.
-
-## Screen structure
-
-Split exactly like iOS's `FeatureView` (lifecycle) / `Content` (UI):
+iOS is the source of truth: before writing a Compose screen, read the whole SwiftUI view,
+`{FeatureName}View.swift` (folder: `kmp-swiftui-bridge`), and mirror its structure, state reads and callbacks.
 
 ```kotlin
 @Composable
 fun {FeatureName}Screen(navController: NavController) {
     val viewModel: {FeatureName}ViewModel = koinViewModel()
     val state by viewModel.states.collectAsStateWithLifecycle()
-
-    HandleNavigation(viewModel, navController)   // NavigationViewModel only
-    LaunchedEffect(Unit) { viewModel.onAppear() } // mirrors iOS .onAppear
-
+    HandleNavigation(viewModel, navController)
+    LaunchedEffect(Unit) { viewModel.onAppear() }
     Content(state = state)
 }
 
 @Composable
-private fun Content(state: {FeatureName}ViewModel.UiState) {
-    COScaffold(title = {FeatureName}Strings.title(), showBackButton = true) { padding ->
-        // UI matching the iOS Content struct, using `padding`
-    }
-}
+private fun Content(state: {FeatureName}ViewModel.UiState) { … }
 ```
 
-- Top-level `Screen`: ViewModel injection and lifecycle **only**, no `COScaffold`.
-- `Content`: holds `COScaffold` and the UI; receives `state` only. Callbacks are
-  closure fields on the shared `UiState` (`state.onTapContinue()`), wired in the
-  ViewModel (`kmp-viewmodel-state`). An older screen whose State carries no callbacks
-  takes one lambda per action as a parameter, named like the action
-  (`ui-conventions`); never a single string-dispatched `onAction`, and never
-  `viewModel` reached into from `Content`.
+- `{FeatureName}Screen` holds ViewModel injection and lifecycle only. `Content` holds the project's
+  screen scaffold and the UI, and takes only `state`, whose fields are the callbacks
+  (`state.onContinueTap()`, `kmp-viewmodel-state`).
+- An older screen whose state has no callbacks passes `Content` one lambda per action, named like
+  the action (`ui-conventions`); never one string-dispatched `onAction`, never the ViewModel.
 - `collectAsStateWithLifecycle()`, never `collectAsState()`.
-- `HandleNavigation` is present iff the ViewModel is a `NavigationViewModel`
-  (`new-kmp-feature` Tip 4), mirroring iOS `.handleNavigation`.
-- `LaunchedEffect(Unit)` re-fires when the screen re-enters after back navigation,
-  exactly like `.onAppear`. That is parity, so don't add delays or one-shot guards.
+- `HandleNavigation` only for a `NavigationViewModel`, as `.handleNavigation` on iOS.
+- `LaunchedEffect(Unit)` fires again when the screen re-enters after back navigation, as `.onAppear`
+  does: add no delay and no one-shot guard.
+- A `@Preview(showBackground = true)` builds state through the shared `+Preview` factories
+  (`state-model-preview-helpers`), imported by name: `{FeatureName}ViewModel.UiState.previewSingle()`;
+  never `UiState(...)`, which breaks on every added field and does not exist for a sealed state.
+- Register the route in `app/App.kt`: `composable<{FeatureName}Scene> { {FeatureName}Screen(navController) }`;
+  the `{FeatureName}Scene` object is declared in `mapToDestination.kt` (`new-kmp-feature`).
+- The back button shows only where iOS shows one.
+- Decompose as the iOS view does: a `private @Composable` for a block over 50 to 100 lines, a
+  repeated row or a distinct section, named `{Name}Section` or `{Name}Row`. Group with `// MARK: -`
+  like the iOS file; any other comment is judged against the Kotlin (`code-comments`), not copied.
 
-## Translating SwiftUI
-
-| iOS (SwiftUI) | Android (Compose) |
+| SwiftUI | Compose |
 |---|---|
-| `VStack` / `HStack` | `Column` / `Row` |
-| `LazyVStack` / `LazyHStack` | `LazyColumn` / `LazyRow` |
-| `ScrollView` | `Column` + `verticalScroll(rememberScrollState())`, or `LazyColumn` |
-| `ForEach` | `items(list, key = { it.id })` |
 | `Spacer()` | `Spacer(Modifier.weight(1f))` |
 | `.padding(.horizontal)` | `.padding(horizontal = Spacing.XXS)` |
-| `.safeAreaInset(edge: .bottom)` | `Box` child aligned `Alignment.BottomCenter` |
-| `.spacingBasicXXS` … | `Spacing.XXS` … (XXXXXS=2dp, XXXS=8, XXS=16, XS=20, S=24, M=32, L=40, XL=48, XXL=64) |
-| `.coTextTitle1()` … | `AppTypography.title1` … |
+| `.safeAreaInset(edge: .bottom)`, a bottom button over a list | a `Box` with the `LazyColumn` (bottom content padding about 80.dp) and the button aligned `Alignment.BottomCenter` |
+| a spacing token, `.spacingXXS` or `.spacingBasicXXS` | the same-sized constant, `Spacing.XXS` |
+| a text style, `.coTextTitle1()` | `AppTypography.title1` |
 | `ThemeColors.shared.textPrimary.color` | `ThemeColors.textPrimary.toComposeColor()` |
-| `Image(systemName:)` / custom image | `rememberAppIconPainter(AppIcon.…)` |
-| `action:` / closures | `onClick:` / lambdas |
-| `FeatureStrings.Button().confirm()` | `FeatureStrings.Button.confirm()` (no `.shared`/`()`) |
-| `.uppercased()` | `.uppercase()` |
+| `Image(systemName:)` or a custom image | `rememberAppIconPainter(AppIcon.…)` |
 
-Spacing, typography, colors and icons come from these tokens, never literals.
-Design-system components and common views exist on both platforms under matching
-names; grep `library/design/views` and `common/views` before building new UI.
-`PaddingValues` cannot mix `horizontal`/`vertical` with a single edge: spell out all
-four when the bottom differs. Lazy `items(...)` always get a `key`.
-
-A bottom button over a list is a `Box` with the `LazyColumn` (bottom content padding
-≈ 80.dp) and the button aligned `Alignment.BottomCenter`.
-
-## Decomposition and navigation
-
-- Match the iOS view breakdown: a `private @Composable` for any block over ~50–100
-  lines, any repeated row, any distinct section. `{Name}Section`, `{Name}Row`,
-  descriptive helpers. Group with `// MARK: -` like the iOS file; no other comments
-  (`code-comments` applies, judged against the Kotlin, not copied from Swift).
-- Register the route in `composeApp/src/androidMain/.../app/App.kt`:
-  `composable<{FeatureName}Scene> { {FeatureName}Screen(navController = navController) }`.
-  The `{FeatureName}Scene` object comes from `mapToDestination.kt`
-  (`new-kmp-feature` §2.2). Show the back button iff iOS does.
+- Spacing, typography, colors and icons are the project's tokens, never literals. Token names
+  differ per project, so read `library/design`; where it has no token, use Material 3.
+- Design components and common views carry the same names on both platforms: look in
+  `library/design/views` and the project's common folder before building one.
+- `PaddingValues` cannot mix `horizontal` or `vertical` with one edge: spell out all four.
+- Lazy `items(...)` always get a `key`.
