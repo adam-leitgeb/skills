@@ -1,13 +1,16 @@
 ---
 paths:
   - "**/*.kt"
+  - "**/*UseCase.swift"
+  - "**/*Repository.swift"
+  - "**/*ViewModel.swift"
 ---
 
 # Clean architecture
 
-The platform's binding (Kotlin: `kmp-architecture`) gives the base types, DI, folder
-and file names, and how each contract is declared. This rule and its bindings govern
-new code; existing code that predates them migrates only with a reason.
+The platform's binding (Kotlin: `kmp-architecture`, plain Swift: `ios-architecture`) gives
+the base types, DI, folder and file names, and how each contract is declared. This rule and
+its bindings govern new code; existing code that predates them migrates only with a reason.
 
 ## Layers
 
