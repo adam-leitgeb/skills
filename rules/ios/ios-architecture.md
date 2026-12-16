@@ -33,20 +33,20 @@ the promoted `Domain/` and `Data/`. Code a widget or watch target also compiles 
   throwing, as in `func loadEvents() async -> Result<[Event], EventListError>`: an untyped
   `throws` loses the closed set. A repository may throw; the use case maps what it catches.
 - The failure enum conforms to `Error`, never `LocalizedError`, whose `errorDescription` would
-  put copy in the domain. It is top level, as is an error type a repository throws: a
-  protocol cannot nest a type.
+  put copy in the domain. It and an error type a repository throws are top level, over
+  `swift-code-style`'s nesting line: a protocol cannot nest a type.
 
 ## Dependency injection and navigation
 
 - No DI framework. `DependencyContainer` has a `static let shared`; every repository, use case
   and ViewModel is a `private(set) lazy var` on it, so each exists once, and a repository or
-  use case is typed as its protocol.
+  use case is typed as its protocol. A ViewModel that takes an argument is built by a method
+  on it instead, `makeEventDetailViewModel(id:)`.
 - A repository, use case or ViewModel takes its dependencies through `init` and never reads
   `DependencyContainer.shared`; a screen reads it for its own ViewModel.
-- Navigation is SwiftUI's own (`NavigationStack`, `.sheet`), with no router or coordinator.
-- What a ViewModel decides (a sheet, a cover, the screen shown after loading) is a field on
-  its state that the view binds to. A push that needs no logic stays in the view that owns
-  the `NavigationStack`: a `@State` path over a nested `enum Destination: Hashable`.
+- Navigation is SwiftUI's own, with no router or coordinator. A sheet or cover is presented
+  from the ViewModel's state; a push that needs no logic stays in the view that owns the
+  `NavigationStack`, as a `@State` path over a nested `enum Destination: Hashable`.
 - A deep link is handled in the `App` struct, which calls an action on the container's
   ViewModel for the screen that presents the destination.
 
