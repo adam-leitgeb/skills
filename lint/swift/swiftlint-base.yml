@@ -1,0 +1,65 @@
+# Shared SwiftLint base. Source: the skills repo, lint/swift/; the sync installs it as
+# .claude/lint/swiftlint-base.yml and a project's own .swiftlint.yml inherits it:
+#
+#   parent_config: .claude/lint/swiftlint-base.yml   # path relative to that file
+#
+# Every rule traces to Google's Swift Style Guide (G), a house decision in the
+# swift-code-style rule (H), or the config guardian ran first (K). Paths, exclusions
+# and project-specific custom rules belong in the project's file, not here.
+
+disabled_rules:
+  - todo      # H: scaffolding plants TODOs on purpose
+  - nesting   # G/H: a type nests inside its owner; a sealed state's variants sit two deep
+
+opt_in_rules:
+  - force_unwrapping                          # H: banned
+  - file_header                               # H: no Xcode "Created by" block
+  - sorted_imports                            # G: imports ordered lexicographically
+  - trailing_closure                          # G: a single closure argument is trailing
+  - explicit_init                             # G: no explicit .init()
+  - operator_usage_whitespace                 # G: single spaces around binary operators
+  - closure_spacing                           # G: horizontal whitespace
+  - discouraged_object_literal                # G: playground literals are forbidden
+  - multiline_arguments                       # K
+  - collection_alignment                      # K
+  - unneeded_parentheses_in_closure_argument  # K
+
+# Warnings everywhere; only the force-operation ban is an error
+# (force_cast and force_try are errors by default).
+force_unwrapping:
+  severity: error
+file_header:
+  forbidden_pattern: 'Created by'
+line_length:                # H: 120, not the guide's 100
+  warning: 120
+  ignores_urls: true
+trailing_comma:             # G: required when each element is on its own line
+  mandatory_comma: true
+trailing_closure:
+  only_single_muted_parameter: true
+multiline_arguments:
+  first_argument_location: next_line
+  only_enforce_after_first_closure_on_first_line: false
+collection_alignment:
+  align_colons: false
+cyclomatic_complexity:
+  ignores_case_statements: true
+identifier_name:
+  excluded: [id, to]
+type_name:
+  max_length: 80
+  excluded: [Id, iOSApp]    # iOSApp is the KMP template's app struct
+
+custom_rules:
+  pattern_binding_hoisted:  # H: the opposite of the guide
+    name: "Pattern binding"
+    regex: '\bcase\s+(?!let\b|var\b)[^:=\n]*\((?:[^()\n]*,\s*)?(let|var)\s'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Hoist let or var in front of the pattern: case let .foo(x), not case .foo(let x)."
+    severity: warning
+  block_comment:            # G
+    name: "Block comment"
+    regex: '/\*'
+    match_kinds: [comment, doccomment]
+    message: "Use /// for doc comments and // for other comments, never /* */ or /** */."
+    severity: warning

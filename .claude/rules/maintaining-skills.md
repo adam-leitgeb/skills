@@ -2,6 +2,7 @@
 paths:
   - "skills/**"
   - "rules/**"
+  - "lint/**"
   - "project-types.conf"
 ---
 
@@ -9,9 +10,10 @@ paths:
 
 This repo is the source of truth for the Claude Code skills and rules its projects
 sync. A skill (a workflow) is a folder `skills/<category>/<name>/SKILL.md`; a rule
-(a convention) is a file `rules/<category>/<name>.md`. A **category** is a path
-that exists under `skills/`, `rules/`, or both (e.g. `kmp`,
-`productivity`). `project-types.conf` maps each project type to its categories, and
+(a convention) is a file `rules/<category>/<name>.md`. A linter config a project's own
+config inherits is a file `lint/<category>/<name>`, installed into `.claude/lint/`. A
+**category** is a path that exists under `skills/`, `rules/`, `lint/`, or several (e.g.
+`kmp`, `productivity`). `project-types.conf` maps each project type to its categories, and
 `scripts/update-skills.sh` installs every skill and rule in a type's categories.
 
 ## Nothing to do
@@ -25,7 +27,7 @@ to write it, is the `skill-authoring` rule.
 
 ## Must do
 
-- **New category** (a new folder under `skills/` or `rules/`): map it in
+- **New category** (a new folder under `skills/`, `rules/` or `lint/`): map it in
   `project-types.conf` to every type that should receive it. Unmapped, it is never
   installed anywhere. Also add the folder to the README's layout tree.
 - **New or renamed project type**: add it to `project-types.conf`. Every project
@@ -36,6 +38,7 @@ to write it, is the `skill-authoring` rule.
 ## Before committing
 
 Run `make check`. It fails on an unmapped category, a category the conf names that
-does not exist, bad frontmatter, and a sync that fails for any type; CI runs the
-same on every pull request. Never edit a synced copy in a consuming project; edit
+does not exist, bad frontmatter, a SwiftLint config that does not load (when swiftlint
+is installed), and a sync that fails for any type; CI runs the same on every pull
+request. Never edit a synced copy in a consuming project; edit
 the file here and the next session's sync overwrites the copy.

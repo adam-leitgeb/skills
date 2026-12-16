@@ -11,6 +11,7 @@
 #   * a SKILL.md lacks `name:` / `description:` frontmatter, its `name:` differs
 #     from its folder, or it carries `paths:` (a convention belongs in rules/)
 #   * a rule has `paths:` that is not a YAML list inside a closed frontmatter block
+#   * a SwiftLint config under lint/ does not load (checked when swiftlint is installed)
 #   * the sync fails for any type (run once per type into a throwaway folder)
 set -uo pipefail
 
@@ -21,11 +22,13 @@ problems=0
 fail() { echo "FAIL: $*"; problems=$((problems + 1)); }
 
 # --- categories: disk vs conf ----------------------------------------------
-# A category is a folder that directly holds skill folders (skills/) or rule
-# files (rules/). The sync globs skills/<cat>/*/SKILL.md and rules/<cat>/*.md.
+# A category is a folder that directly holds skill folders (skills/), rule files
+# (rules/) or lint configs (lint/). The sync globs skills/<cat>/*/SKILL.md,
+# rules/<cat>/*.md and lint/<cat>/*.
 disk_categories() {
   { find skills -mindepth 2 -name SKILL.md | sed -E 's|^skills/||; s|/[^/]+/SKILL\.md$||'
     find rules -mindepth 2 -name '*.md' | sed -E 's|^rules/||; s|/[^/]+\.md$||'
+    { find lint -mindepth 2 -type f 2>/dev/null || true; } | sed -E 's|^lint/||; s|/[^/]+$||'
   } | LC_ALL=C sort -u
 }
 conf_categories() {
@@ -42,8 +45,8 @@ for cat in $(disk_categories); do
     || fail "category '$cat' exists on disk but no type in $TYPES_CONF maps it — it would never be installed"
 done
 for cat in $(conf_categories); do
-  [[ -d "skills/$cat" || -d "rules/$cat" ]] \
-    || fail "$TYPES_CONF maps category '$cat' but neither skills/$cat nor rules/$cat exists"
+  [[ -d "skills/$cat" || -d "rules/$cat" || -d "lint/$cat" ]] \
+    || fail "$TYPES_CONF maps category '$cat' but none of skills/$cat, rules/$cat, lint/$cat exists"
 done
 
 # --- frontmatter -------------------------------------------------------------
@@ -84,6 +87,25 @@ while IFS= read -r rule_md; do
   fi
 done < <(find rules -mindepth 2 -name '*.md' | LC_ALL=C sort)
 
+# --- lint configs --------------------------------------------------------------
+# SwiftLint reports a config it cannot use (bad YAML, unknown rule or option) on
+# stderr and still exits 0, so any such line fails the check.
+if command -v swiftlint >/dev/null 2>&1; then
+  while IFS= read -r config; do
+    tmp="$(mktemp -d)"
+    printf 'let value = 1\n' > "$tmp/Sample.swift"
+    out="$(swiftlint lint --quiet --config "$config" "$tmp" 2>&1 || true)"
+    if grep -qiE 'invalid|not a valid rule|could not|unknown|error: ' <<<"$out"; then
+      fail "$config does not load cleanly in SwiftLint:"$'\n'"$out"
+    else
+      echo "ok: $config loads in $(swiftlint version)"
+    fi
+    rm -rf "$tmp"
+  done < <(find lint -type f -name 'swiftlint*.yml' 2>/dev/null | LC_ALL=C sort)
+else
+  echo "skip: swiftlint not installed — lint configs not loaded"
+fi
+
 # --- the sync itself ---------------------------------------------------------
 for t in $(types); do
   tmp="$(mktemp -d)"
@@ -91,7 +113,8 @@ for t in $(types); do
   if out="$(bash scripts/update-skills.sh --quiet --type "$t" --project "$tmp" </dev/null 2>&1)"; then
     skills_n="$(find "$tmp/.claude/skills" -name SKILL.md | wc -l | tr -d ' ')"
     rules_n="$(find "$tmp/.claude/rules" -name '*.md' | wc -l | tr -d ' ')"
-    echo "ok: type $t -> $skills_n skills, $rules_n rules"
+    lint_n="$({ find "$tmp/.claude/lint" -type f ! -name .gitignore 2>/dev/null || true; } | wc -l | tr -d ' ')"
+    echo "ok: type $t -> $skills_n skills, $rules_n rules, $lint_n lint"
     [[ "$out" != *warning* ]] || fail "sync for type $t printed warnings:"$'\n'"$out"
   else
     fail "sync for type $t failed:"$'\n'"$out"

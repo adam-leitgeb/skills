@@ -11,11 +11,13 @@
 #     `exclude` lists of skill and rule names. Creates the file on the first run
 #     (from --type, from the previous manifest's type, or by asking).
 #   * Installs every skill in those categories into <project>/.claude/skills/
-#     and every rule into <project>/.claude/rules/, both verbatim.
+#     and every rule into <project>/.claude/rules/, both verbatim. A category's
+#     lint configs (lint/<category>/*) go into <project>/.claude/lint/, for the
+#     project's own linter config to inherit.
 #   * Removes ONLY what a previous run installed (tracked in a manifest), so
 #     project-specific skills and hand-written rules are preserved.
-#   * Keeps synced files out of git: writes a generated .gitignore into both
-#     folders listing exactly what it installed (and itself), and untracks
+#   * Keeps synced files out of git: writes a generated .gitignore into each
+#     folder listing exactly what it installed (and itself), and untracks
 #     synced files an earlier sync committed. Project-specific skills and rules
 #     in the same folders stay committable.
 #   * Installs a SessionStart hook into <project>/.claude/settings.json so every
@@ -28,6 +30,7 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SKILLS_ROOT="$REPO_DIR/skills"
 RULES_ROOT="$REPO_DIR/rules"
+LINT_ROOT="$REPO_DIR/lint"
 TYPES_CONF="$REPO_DIR/project-types.conf"
 
 PROJECT_DIR="$PWD"
@@ -63,6 +66,7 @@ known_type() {
 CLAUDE_DIR="$PROJECT_DIR/.claude"
 CLAUDE_SKILLS="$CLAUDE_DIR/skills"
 CLAUDE_RULES="$CLAUDE_DIR/rules"
+CLAUDE_LINT="$CLAUDE_DIR/lint"
 CURSOR_RULES="$PROJECT_DIR/.cursor/rules"   # MIGRATION (remove once every project synced once, 2026-12): cleanup of old Cursor pointers
 CONF="$CLAUDE_DIR/skills.conf"
 SETTINGS="$CLAUDE_DIR/settings.json"
@@ -152,7 +156,7 @@ in_list() { local x; for x in $2; do [[ "$x" == "$1" ]] && return 0; done; retur
 
 # Fingerprint of everything the sync may touch, to tell "updated" from "up to date".
 tree_hash() {
-  ( cd "$PROJECT_DIR" && { find .claude/skills .claude/rules .cursor/rules -type f 2>/dev/null || true; } \
+  ( cd "$PROJECT_DIR" && { find .claude/skills .claude/rules .claude/lint .cursor/rules -type f 2>/dev/null || true; } \
       | LC_ALL=C sort | while IFS= read -r f; do printf '%s\n' "$f"; cat "$f"; done | shasum | cut -d' ' -f1 )
 }
 BEFORE="$(tree_hash)"
@@ -171,6 +175,7 @@ if [[ -f "$MANIFEST" ]]; then
     case "$line" in
       skill:*)       rm -rf "${CLAUDE_SKILLS:?}/$name"; PREVIOUSLY_MANAGED+=(".claude/skills/$name") ;;
       claude-rule:*) rm -f  "${CLAUDE_RULES:?}/$name";  PREVIOUSLY_MANAGED+=(".claude/rules/$name") ;;
+      lint:*)        rm -f  "${CLAUDE_LINT:?}/$name";   PREVIOUSLY_MANAGED+=(".claude/lint/$name") ;;
       rule:*)        rm -f  "${CURSOR_RULES:?}/$name";  PREVIOUSLY_MANAGED+=(".cursor/rules/$name") ;;
     esac
   done < "$MANIFEST"
@@ -203,6 +208,7 @@ get_globs() {
 # --- install selected skills + rules --------------------------------------
 declare -a INSTALLED_SKILLS=()
 declare -a INSTALLED_CLAUDE_RULES=()
+declare -a INSTALLED_LINT=()
 declare -a MATCHED_EXCLUDES=()
 
 install_skill() {
@@ -228,6 +234,16 @@ install_rule() {
   INSTALLED_CLAUDE_RULES+=("$name.md")
 }
 
+# A lint config is named in include/exclude without its extension (swiftlint-base).
+install_lint() {
+  local lint_file="$1" name
+  name="$(basename "$lint_file")"
+  in_list "$name" "${INSTALLED_LINT[*]:-}" && return 0
+  mkdir -p "$CLAUDE_LINT"
+  cp "$lint_file" "$CLAUDE_LINT/$name"
+  INSTALLED_LINT+=("$name")
+}
+
 # excluded <name>: true when skills.conf opts out of it.
 excluded() {
   in_list "$1" "$EXCLUDE" || return 1
@@ -238,7 +254,8 @@ excluded() {
 for cat in $CATEGORIES; do
   skills_dir="$SKILLS_ROOT/$cat"
   rules_dir="$RULES_ROOT/$cat"
-  [[ -d "$skills_dir" || -d "$rules_dir" ]] || { say "  (no such category: $cat — skipping)"; continue; }
+  lint_dir="$LINT_ROOT/$cat"
+  [[ -d "$skills_dir" || -d "$rules_dir" || -d "$lint_dir" ]] || { say "  (no such category: $cat — skipping)"; continue; }
 
   for skill_md in "$skills_dir"/*/SKILL.md; do
     [[ -e "$skill_md" ]] || continue
@@ -251,6 +268,13 @@ for cat in $CATEGORIES; do
     excluded "$(basename "$rule_md" .md)" && continue
     install_rule "$rule_md"
   done
+
+  for lint_file in "$lint_dir"/*; do
+    [[ -f "$lint_file" ]] || continue
+    name="$(basename "$lint_file")"
+    excluded "${name%.*}" && continue
+    install_lint "$lint_file"
+  done
 done
 
 # `include:` names from any category, found by name across the whole repo.
@@ -260,11 +284,13 @@ for name in $INCLUDE; do
     < <(find "$SKILLS_ROOT" -type f -path "*/$name/SKILL.md")
   while IFS= read -r rule_md; do install_rule "$rule_md"; found=1; done \
     < <(find "$RULES_ROOT" -type f -name "$name.md")
-  [[ -n "$found" ]] || echo "  warning: include: no skill or rule named '$name' in the skills repo" >&2
+  while IFS= read -r lint_file; do install_lint "$lint_file"; found=1; done \
+    < <(find "$LINT_ROOT" -type f -name "$name.*" 2>/dev/null)
+  [[ -n "$found" ]] || echo "  warning: include: no skill, rule or lint config named '$name' in the skills repo" >&2
 done
 for name in $EXCLUDE; do
   in_list "$name" "${MATCHED_EXCLUDES[*]:-}" \
-    || echo "  warning: exclude: '$name' is not a skill or rule type '$TYPE' installs — typo?" >&2
+    || echo "  warning: exclude: '$name' is not a skill, rule or lint config type '$TYPE' installs — typo?" >&2
 done
 
 # --- index rule: where the conventions live (skills refer to them by name) --
@@ -289,6 +315,7 @@ INSTALLED_CLAUDE_RULES+=("$RULES_INDEX")
   # `${arr[@]+"${arr[@]}"}`: an empty array is a `set -u` error in macOS's bash 3.2
   for name in ${INSTALLED_SKILLS[@]+"${INSTALLED_SKILLS[@]}"};             do echo "skill:$name"; done
   for rule in ${INSTALLED_CLAUDE_RULES[@]+"${INSTALLED_CLAUDE_RULES[@]}"}; do echo "claude-rule:$rule"; done
+  for name in ${INSTALLED_LINT[@]+"${INSTALLED_LINT[@]}"};                 do echo "lint:$name"; done
 } > "$MANIFEST"
 
 # --- keep synced files out of git ------------------------------------------
@@ -308,6 +335,12 @@ write_ignore() {
 }
 write_ignore "$CLAUDE_SKILLS" .managed ${INSTALLED_SKILLS[@]+"${INSTALLED_SKILLS[@]}"}
 write_ignore "$CLAUDE_RULES"  ${INSTALLED_CLAUDE_RULES[@]+"${INSTALLED_CLAUDE_RULES[@]}"}
+# .claude/lint/ exists only while the sync has something in it.
+if [[ ${#INSTALLED_LINT[@]} -gt 0 ]]; then
+  write_ignore "$CLAUDE_LINT" "${INSTALLED_LINT[@]}"
+elif [[ -d "$CLAUDE_LINT" ]]; then
+  rm -f "$CLAUDE_LINT/.gitignore"; rmdir "$CLAUDE_LINT" 2>/dev/null || true
+fi
 
 # MIGRATION (remove once every project synced once, 2026-12): syncs before this
 # one committed the files; take them out of the index once: what this run
@@ -318,6 +351,7 @@ if git -C "$PROJECT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   managed_paths=(.claude/skills/.managed .claude/skills/.gitignore .claude/rules/.gitignore)
   for name in ${INSTALLED_SKILLS[@]+"${INSTALLED_SKILLS[@]}"};             do managed_paths+=(".claude/skills/$name"); done
   for name in ${INSTALLED_CLAUDE_RULES[@]+"${INSTALLED_CLAUDE_RULES[@]}"}; do managed_paths+=(".claude/rules/$name"); done
+  for name in ${INSTALLED_LINT[@]+"${INSTALLED_LINT[@]}"};                 do managed_paths+=(".claude/lint/$name"); done
   for path in ${PREVIOUSLY_MANAGED[@]+"${PREVIOUSLY_MANAGED[@]}"};         do managed_paths+=("$path"); done
   tracked="$(git -C "$PROJECT_DIR" ls-files -z -- "${managed_paths[@]}" 2>/dev/null | tr '\0' '\n' || true)"
   if [[ -n "$tracked" ]]; then
@@ -383,6 +417,7 @@ PY
 # --- report ---------------------------------------------------------------
 AFTER="$(tree_hash)"
 counts="$TYPE: ${#INSTALLED_SKILLS[@]} skills, ${#INSTALLED_CLAUDE_RULES[@]} rules"
+[[ ${#INSTALLED_LINT[@]} -eq 0 ]] || counts="$counts, ${#INSTALLED_LINT[@]} lint"
 if [[ -n "$QUIET" ]]; then
   if [[ "$BEFORE" == "$AFTER" ]]; then
     echo "skills: up to date ($counts)"
