@@ -212,15 +212,21 @@ declare -a INSTALLED_CLAUDE_RULES=()
 declare -a INSTALLED_LINT=()
 declare -a MATCHED_EXCLUDES=()
 
+# A skill is installed as its whole folder: SKILL.md and every regular file beside it
+# (reference material the skill reads on demand), subfolders included, symlinks
+# followed. Dotfiles and dot-folders (.DS_Store) stay behind.
 install_skill() {
-  local skill_md="$1" name
-  name="$(basename "$(dirname "$skill_md")")"
+  local skill_md="$1" src name rel
+  src="$(dirname "$skill_md")"
+  name="$(basename "$src")"
   in_list "$name" "${INSTALLED_SKILLS[*]:-}" && return 0
   if grep -q '^paths:' "$skill_md"; then
     echo "  warning: skill $name has paths: — a convention that applies on its own belongs in rules/" >&2
   fi
-  mkdir -p "$CLAUDE_SKILLS/$name"
-  cp "$skill_md" "$CLAUDE_SKILLS/$name/SKILL.md"
+  while IFS= read -r rel; do
+    mkdir -p "$CLAUDE_SKILLS/$name/$(dirname "$rel")"
+    cp "$src/$rel" "$CLAUDE_SKILLS/$name/$rel"
+  done < <(cd "$src" && find -L . \( -name '.*' ! -name . \) -prune -o -type f -print | sed 's|^\./||' | LC_ALL=C sort)
   INSTALLED_SKILLS+=("$name")
 }
 
