@@ -31,7 +31,6 @@ scripts/
                        # load, sync runs
 Makefile               # `make check`
 Makefile.template      # the `update_skills` target projects copy in
-.github/workflows/     # runs `make check` on every pull request
 ```
 
 ## Skills vs rules
@@ -182,9 +181,9 @@ Adding or changing a skill or rule inside an existing category needs nothing els
 the sync globs the category. A **new category** (a new folder under `skills/`,
 `rules/` or `lint/`) must be mapped to at least one type in `project-types.conf`, or it is
 never installed anywhere. `make check` catches that, along with broken frontmatter,
-and runs the sync once per type into a throwaway folder; the workflow in
-`.github/workflows/` runs the same check on every pull request, on Linux and on macOS
-(with SwiftLint installed, so the configs under `lint/` are loaded). The rule in
+and runs the sync once per type into a throwaway folder. It runs locally, before a
+commit; nothing on GitHub runs it. With SwiftLint installed it also loads the configs
+under `lint/`. The rule in
 `.claude/rules/maintaining-skills.md` is in context whenever a session touches
 these files.
 

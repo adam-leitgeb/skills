@@ -2,7 +2,7 @@
 #
 # check.sh — lint this repo so a change cannot silently break the sync.
 #
-#   make check          (CI runs the same on every pull request)
+#   make check          (run it before committing; nothing on GitHub runs it)
 #
 # Fails when:
 #   * a category folder under skills/, rules/ or lint/ is mapped to no type in
@@ -12,7 +12,7 @@
 #     from its folder, or it carries `paths:` (a convention belongs in rules/)
 #   * a rule has `paths:` that is not a YAML list inside a closed frontmatter block
 #   * a SwiftLint config under lint/ makes SwiftLint complain (checked when swiftlint
-#     is installed; REQUIRE_SWIFTLINT=1 turns a missing swiftlint into a failure)
+#     is installed)
 #   * the sync fails for any type (run once per type into a throwaway folder)
 set -uo pipefail
 
@@ -105,8 +105,6 @@ if command -v swiftlint >/dev/null 2>&1; then
     fi
     rm -rf "$tmp"
   done < <(find lint -type f -name 'swiftlint*.yml' 2>/dev/null | LC_ALL=C sort)
-elif [[ -n "${REQUIRE_SWIFTLINT:-}" ]]; then
-  fail "swiftlint is not installed, and REQUIRE_SWIFTLINT is set"
 else
   echo "skip: swiftlint not installed — lint configs not loaded"
 fi

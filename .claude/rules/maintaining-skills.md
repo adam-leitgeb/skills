@@ -40,7 +40,6 @@ to write it, is the `skill-authoring` rule.
 
 Run `make check`. It fails on an unmapped category, a category the conf names that
 does not exist, bad frontmatter, a SwiftLint config SwiftLint complains about (skipped
-where swiftlint is not installed), and a sync that fails for any type. CI runs the same
-on every pull request, on Linux and on macOS with SwiftLint installed. Never edit a
-synced copy in a consuming project; edit the file here and the next session's sync
-overwrites the copy.
+where swiftlint is not installed), and a sync that fails for any type. Nothing on
+GitHub runs it, so a change that skips it is unchecked. Never edit a synced copy in a
+consuming project; edit the file here and the next session's sync overwrites the copy.
