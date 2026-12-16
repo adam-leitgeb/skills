@@ -22,13 +22,15 @@ rules/                 # conventions that apply on their own; same category name
   swift/               #   swiftui-patterns, swift-code-style
   backend/             #   go-naming, tailwind-plus-ui
   productivity/        #   skill-authoring
+lint/                  # linter configs a project's own config inherits; same category names
+  swift/               #   swiftlint-base.yml
 project-types.conf     # project type -> categories: the one place this is defined
 scripts/
   update-skills.sh     # the sync worker (clone-free; run against a project)
-  check.sh             # repo lint: every category mapped, frontmatter valid, sync runs
+  check.sh             # repo lint: every category mapped, frontmatter valid, lint configs
+                       # load, sync runs
 Makefile               # `make check`
 Makefile.template      # the `update_skills` target projects copy in
-.github/workflows/     # runs `make check` on every pull request
 ```
 
 ## Skills vs rules
@@ -69,6 +71,41 @@ the sync installs goes into git (see *What goes in git*).
 Point `SKILLS_REPO` at this repo
 (`SKILLS_REPO=git@github.com:adam-leitgeb/skills.git`), or at a local clone for testing.
 
+## SwiftLint
+
+Types with the `swift` category also get `.claude/lint/swiftlint-base.yml`: the
+mechanical half of `swift-code-style`, so the rule itself only carries what a linter
+cannot check. The base is synced and gitignored like a rule; the project's own
+`.swiftlint.yml` is committed and inherits it:
+
+```yaml
+# iosApp/.swiftlint.yml in a KMP project; drop the ../ when the file sits at the repo root
+parent_config: ../.claude/lint/swiftlint-base.yml
+included:
+  - iosApp
+```
+
+Project paths, exclusions and project-specific custom rules go in that file. A rule
+change goes in `lint/swift/swiftlint-base.yml` here.
+
+SwiftLint does not fail when the base is missing or not found: it prints one line, lints
+with the project's file and its own defaults, and exits 0, so the force-unwrap ban and
+the custom rules are silently off. Two cases cause it:
+
+- The base is not committed, so a fresh clone has none until its first sync. Anything
+  that lints outside a Claude Code session (an Xcode build phase, CI) runs
+  `make update_skills` first.
+- SwiftLint resolves `parent_config` only for the config it was started with. Run it
+  from the folder holding `.swiftlint.yml`, or pass `--config <path>/.swiftlint.yml`.
+
+To adopt the base in a project with existing findings, run `swiftlint --fix` once, then
+fix the rest or record them and lint against the record:
+
+```sh
+swiftlint lint --write-baseline .swiftlint-baseline.json
+swiftlint lint --baseline .swiftlint-baseline.json
+```
+
 ## Per-project config: `.claude/skills.conf`
 
 What a project receives is decided by this file, not by arguments:
@@ -81,13 +118,14 @@ include: go-naming
 
 - `type:` — one of the types in `project-types.conf`; picks the categories.
   `none` picks nothing, so `include:` alone defines the set.
-- `exclude:` — skill or rule names from those categories the project does not
-  want. A name that nothing in the type matches prints a warning (typo guard).
+- `exclude:` — skill, rule or lint config names from those categories the project
+  does not want. A name that nothing in the type matches prints a warning (typo guard).
 - `include:` — names from any other category the project wants anyway; the sync
   finds them by name across the whole repo.
 - `autosync: off` — do not install the session-start hook (default: on).
 
-Names are the skill folder / rule file names. Several per line, or repeat a key;
+Names are the skill folder, or the rule or lint file without its extension
+(`swiftlint-base`). Several per line, or repeat a key;
 `#` starts a comment line. The sync creates the file on the first run (from
 `TYPE=`, or from the type a pre-`skills.conf` manifest recorded, or by asking in
 a terminal). Edit it, re-run, done.
@@ -140,11 +178,12 @@ edit it to add a type, add a category or remix the mapping. The next sync picks 
 ## Maintaining this repo
 
 Adding or changing a skill or rule inside an existing category needs nothing else;
-the sync globs the category. A **new category** (a new folder under `skills/` or
-`rules/`) must be mapped to at least one type in `project-types.conf`, or it is
+the sync globs the category. A **new category** (a new folder under `skills/`,
+`rules/` or `lint/`) must be mapped to at least one type in `project-types.conf`, or it is
 never installed anywhere. `make check` catches that, along with broken frontmatter,
-and runs the sync once per type into a throwaway folder; the workflow in
-`.github/workflows/` runs the same check on every pull request. The rule in
+and runs the sync once per type into a throwaway folder. It runs locally, before a
+commit; nothing on GitHub runs it. With SwiftLint installed it also loads the configs
+under `lint/`. The rule in
 `.claude/rules/maintaining-skills.md` is in context whenever a session touches
 these files.
 
@@ -155,8 +194,8 @@ so a committed copy would only be one more thing to keep current.
 
 The sync tracks exactly what it installed in `.claude/skills/.managed`. On each
 run it removes only those entries before reinstalling, and it writes a generated
-`.gitignore` into both `.claude/skills/` and `.claude/rules/` that lists exactly
-those entries plus itself and the manifest. **Anything not in the manifest** — a
+`.gitignore` into `.claude/skills/`, `.claude/rules/` and `.claude/lint/` that lists
+exactly those entries plus itself and the manifest. **Anything not in the manifest** — a
 hand-written `.claude/skills/<x>/` or a local `.claude/rules/*.md` — is never
 touched and never ignored, so it is committed as usual (e.g. Guardian's
 `ticket-spec`, which stays local because it's hardwired to Guardian's Notion).
