@@ -52,7 +52,7 @@ it is `ios-architecture`; the screen's structure is `swiftui-patterns`.
   a `Task`. An error-dismiss action starts with `guard case .failed = state.status else { return }`.
 - Keep a task in a property only when a later action cancels it; one that restarts the same work
   always does. It writes the next status, so the cancelled task checks `Task.isCancelled` after
-  each `await` and in its `defer` and writes nothing, overriding `viewmodel-state`'s cleanup.
+  each `await` and in its `defer` and writes nothing (`viewmodel-state`).
 - The screen holds `@State private var viewModel = DependencyContainer.shared.makeEventCreateViewModel()`.
   SwiftUI may evaluate that again on re-creating the view and drop the result, so `init` only stores
   dependencies; an action called from the project's `.onFirstAppear`, else `.onAppear`, starts loading.
