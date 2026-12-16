@@ -213,8 +213,8 @@ declare -a INSTALLED_LINT=()
 declare -a MATCHED_EXCLUDES=()
 
 # A skill is installed as its whole folder: SKILL.md and every regular file beside it
-# (reference material the skill reads on demand), subfolders included. Dotfiles and
-# dot-folders (.DS_Store) stay behind.
+# (reference material the skill reads on demand), subfolders included, symlinks
+# followed. Dotfiles and dot-folders (.DS_Store) stay behind.
 install_skill() {
   local skill_md="$1" src name rel
   src="$(dirname "$skill_md")"
@@ -226,7 +226,7 @@ install_skill() {
   while IFS= read -r rel; do
     mkdir -p "$CLAUDE_SKILLS/$name/$(dirname "$rel")"
     cp "$src/$rel" "$CLAUDE_SKILLS/$name/$rel"
-  done < <(cd "$src" && find . \( -name '.*' ! -name . \) -prune -o -type f -print | sed 's|^\./||' | LC_ALL=C sort)
+  done < <(cd "$src" && find -L . \( -name '.*' ! -name . \) -prune -o -type f -print | sed 's|^\./||' | LC_ALL=C sort)
   INSTALLED_SKILLS+=("$name")
 }
 

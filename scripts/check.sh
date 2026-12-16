@@ -122,10 +122,10 @@ for t in $(types); do
     echo "ok: type $t -> $skills_n skills, $rules_n rules, $lint_n lint"
     while IFS= read -r skill_md; do
       src="$(dirname "$skill_md")"; name="$(basename "$src")"
-      [[ -d "$tmp/.claude/skills/$name" ]] || continue   # not in this type
+      grep -qx "skill:$name" "$tmp/.claude/skills/.managed" || continue   # not in this type
       while IFS= read -r rel; do
         [[ -f "$tmp/.claude/skills/$name/$rel" ]] || fail "type $t: skill $name was installed without $rel"
-      done < <(cd "$src" && find . \( -name '.*' ! -name . \) -prune -o -type f -print | sed 's|^\./||')
+      done < <(cd "$src" && find -L . \( -name '.*' ! -name . \) -prune -o -type f -print | sed 's|^\./||')
     done < <(find skills -mindepth 2 -name SKILL.md | LC_ALL=C sort)
     [[ "$out" != *warning* ]] || fail "sync for type $t printed warnings:"$'\n'"$out"
   else
