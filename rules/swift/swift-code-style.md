@@ -22,8 +22,8 @@ to write a comment is `code-comments`; action and closure names are `ui-conventi
 
 ## Differences from the guide
 
-- Force unwrap (`!`), `as!` and `try!` are banned. Where one is justified (a compile-time
-  literal, test code), disable the lint rule for that line and say why:
+- Where a force unwrap (`!`), `as!` or `try!` is justified (a compile-time literal, test
+  code), disable the lint rule for that line and say why:
 
   ```swift
   // Safe: SF Symbol name literal.
@@ -33,19 +33,13 @@ to write a comment is `code-comments`; action and closure names are `ui-conventi
 
 - Indentation is 4 spaces, Xcode's default, for blocks and continuation lines alike: the
   guide's +2 is +4.
-- The column limit is 120, not 100.
-- A pattern binding hoists `let` or `var` in front of the pattern: `case let .foo(x, y)`,
-  not `case .foo(let x, let y)`.
 - An extension may carry an access level (`private extension`).
 
 ## Other conventions
 
 - One primary type per file, named after it (`MyType.swift`); an extension file is
   `MyType+Description.swift`.
-- No header block from Xcode's template (file name, project, `Created by …`, copyright
-  line); a license or generated-file header stays.
-- An array or dictionary literal that spans lines closes its bracket on a line of its own
-  and ends every element with a comma, the last included.
+- An array or dictionary literal that spans lines closes its bracket on a line of its own.
 - An implicitly unwrapped optional (`var x: T!`) is only for a property the view or test
   lifecycle initializes (`@IBOutlet`, `setUp()`), and never crosses a layer.
 - Nest a type to express ownership: a flag enum or an error type belongs inside the type it
