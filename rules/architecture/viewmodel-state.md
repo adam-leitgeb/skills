@@ -46,10 +46,10 @@ For each condition ask: while it is true, can the user still see and use the con
 - An input change is one assignment: the input and the status that follows from it.
 - Set the in-flight status synchronously in the action, before the async work
   starts. The action's guard is then the derived enabled state, with no extra flag.
-- One assignment per outcome; never re-read state to decide whether to undo a
-  write. The one read is cleanup: a status still in flight at the end (a stale
-  result, a cancellation) had no outcome written and goes back to idle.
-- The cancellation handler writes no outcome and returns; only cleanup resets the status.
+- One assignment per outcome; never re-read state to decide whether to undo a write. The one
+  read is cleanup: a status still in flight at the end (a dropped stale result) goes back to idle.
+- Cancelled work writes nothing, cleanup included: the action that cancelled it has written the
+  next status, and a late cleanup would reset it.
 - A dismiss action returns unless its failure is still the status: an alert button also
   fires the dismiss, and an unguarded one clobbers a retry in flight.
 - When input can change mid-flight, compare the result against the current input before
