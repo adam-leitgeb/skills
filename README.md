@@ -43,7 +43,9 @@ is the [`skill-authoring`](rules/productivity/skill-authoring.md) rule.
 `code-comments` has no `paths:` on purpose: it must also cover a brand-new file
 written before anything was read.
 
-Both are written in exactly the format Claude Code reads and installed verbatim. To
+Both are written in exactly the format Claude Code reads and installed verbatim. A
+skill is installed as its whole folder: files beside `SKILL.md`, subfolders included,
+ship with it; dotfiles do not. To
 add or change one, edit the file here — never the synced copy in a project, which
 the next session overwrites.
 
@@ -183,7 +185,8 @@ edit it to add a type, add a category or remix the mapping. The next sync picks 
 Adding or changing a skill or rule inside an existing category needs nothing else;
 the sync globs the category. A **new category** (a new folder under `skills/`,
 `rules/` or `lint/`) must be mapped to at least one type in `project-types.conf`, or it is
-never installed anywhere. `make check` catches that, along with broken frontmatter,
+never installed anywhere. `make check` catches that, along with broken frontmatter
+and a rule or skill over its line budget (60 lines for a rule, 120 for a skill body),
 and runs the sync once per type into a throwaway folder. It runs locally, before a
 commit; nothing on GitHub runs it. With SwiftLint installed it also loads the configs
 under `lint/`. The rule in
