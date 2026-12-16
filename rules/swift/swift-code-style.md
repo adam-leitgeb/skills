@@ -16,6 +16,9 @@ to write a comment is `code-comments`; action and closure names are `ui-conventi
   it reports; without `--config` a run from another folder drops the base without saying so.
 - That file inherits the synced base through `parent_config:`, pointing at
   `.claude/lint/swiftlint-base.yml`; project paths and custom rules go in it, not in the base.
+- Lint flags two over-long lines the guide exempts: an `import`, and a `//` comment holding
+  a token that cannot be split, such as a path. Put `// swiftlint:disable:next line_length`
+  above such a line, with no reason, instead of breaking it; wrap every other long line.
 
 ## Differences from the guide
 
@@ -30,21 +33,20 @@ to write a comment is `code-comments`; action and closure names are `ui-conventi
 
 - Indentation is 4 spaces, Xcode's default, for blocks and continuation lines alike: the
   guide's +2 is +4.
-- The column limit is 120, not 100. Where lint flags a line the guide exempts (an `import`,
-  unbreakable text in a comment), disable `line_length` for that line instead of breaking it.
+- The column limit is 120, not 100.
 - A pattern binding hoists `let` or `var` in front of the pattern: `case let .foo(x, y)`,
   not `case .foo(let x, let y)`.
 - An extension may carry an access level (`private extension`).
 
-## House conventions
+## Other conventions
 
 - One primary type per file, named after it (`MyType.swift`); an extension file is
   `MyType+Description.swift`.
-- No header block from Xcode's template (file name, project, `Created by …`); a license or
-  generated-file header stays.
-- An array or dictionary literal that spans lines closes its bracket on a line of its own.
+- No header block from Xcode's template (file name, project, `Created by …`, copyright
+  line); a license or generated-file header stays.
+- An array or dictionary literal that spans lines closes its bracket on a line of its own
+  and ends every element with a comma, the last included.
 - An implicitly unwrapped optional (`var x: T!`) is only for a property the view or test
   lifecycle initializes (`@IBOutlet`, `setUp()`), and never crosses a layer.
-- `guard` for early exits; keep the happy path flush left.
 - Nest a type to express ownership: a flag enum or an error type belongs inside the type it
   serves, instead of carrying the relationship in its name.
