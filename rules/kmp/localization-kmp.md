@@ -22,9 +22,10 @@ How state stores copy is `kmp-viewmodel-state`; that copy is never a literal is 
 }
 ```
 
-- App copy is authored once, in that JSON, for both platforms: never in `.xcstrings`,
-  `strings.xml` or a third-party library. The `generateLocalization` Gradle task generates the
-  `XxxStrings` objects into the build folder; never edit or commit one.
+- App copy is authored once, in that JSON, for both platforms, with no third-party library;
+  `.xcstrings` and `strings.xml` hold only what the OS itself renders (a permission prompt, the
+  app name). The `generateLocalization` Gradle task generates the `XxxStrings` objects into the
+  build folder; never edit or commit one.
 - The JSON ships as an Android asset and, on iOS, through the "Copy KMP Resources" build phase.
 - The JSON is a flat object keyed by the full dotted key. A value maps each language code to a
   string or, for a plural, to an object of CLDR category (`zero`, `one`, `two`, `few`, `many`,
@@ -43,18 +44,17 @@ How state stores copy is `kmp-viewmodel-state`; that copy is never a literal is 
   percent. Substitution is plain text, with no locale-aware number formatting.
 - A plural key's first placeholder is `%1$d`, the count that selects the category. Placeholders
   match across every category and language of a key.
-- The build fails on a segment that starts with a digit, on two keys that give one function name
-  in an object, and on a Kotlin keyword as a function name.
+- The build fails on an element path that starts with a digit, on two keys that give one function
+  name in an object, and on a Kotlin keyword as a function name.
 - Logic that chooses between accessors (a `title()` picking one of two) belongs on the type that
   chooses, never in a generated object.
 - A state field that holds copy is a plain `String`, never an `XxxStrings` type.
-- A stored default resolves once, when the state is constructed (a getter on every read), and
-  state built during startup can do so before the string map loads: when a raw key shows at
-  runtime, check that order.
-- A new language, when the file has plural keys, needs every category its rules can produce on
-  each plural key, a `pluralCategory` branch and its primary subtag in `pluralLanguages`
-  (`library/localization/PluralRules.kt`), and a `PluralRulesTest` row of CLDR sample data. A
-  test fails on a language without a branch, which would get `other` for every count. The
-  project's `docs/localization.md`, where it has one, lists its own further steps.
+- A stored default resolves once, at construction (a getter on every read), so state built during
+  startup can resolve before the string map loads: check that order when a raw key shows at runtime.
+- A new language needs a `pluralCategory` branch and its primary subtag in `pluralLanguages`
+  (`library/localization/PluralRules.kt`), a `PluralRulesTest` row of CLDR sample data, and on
+  each plural key every category its rules can produce. A test fails on a language without a
+  branch, which would get `other` for every count. The project's `docs/localization.md`, where
+  it has one, lists its own further steps.
 - `LocalizationJsonValidationTest`, `LocalizerTest` and `PluralRulesTest` guard the JSON, the
   resolver and the plural rules; run them with `./gradlew :shared:testDebugUnitTest`.

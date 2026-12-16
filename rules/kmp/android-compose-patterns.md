@@ -32,9 +32,9 @@ private fun Content(state: {FeatureName}ViewModel.UiState) { … }
 - `HandleNavigation` only for a `NavigationViewModel`, as `.handleNavigation` on iOS.
 - `LaunchedEffect(Unit)` fires again when the screen re-enters after back navigation, as `.onAppear`
   does: add no delay and no one-shot guard.
-- A `@Preview(showBackground = true)` builds state through the shared `+Preview` factories
-  (`state-model-preview-helpers`), imported by name: `{FeatureName}ViewModel.UiState.previewSingle()`;
-  never `UiState(...)`, which breaks on every added field and does not exist for a sealed state.
+- A `@Preview(showBackground = true)` builds state through the shared `+Preview` factories, never
+  `UiState(...)` (`state-model-preview-helpers`). Each factory is imported by name and called on
+  the companion: `{FeatureName}ViewModel.UiState.previewSingle()`.
 - Register the route in `app/App.kt`: `composable<{FeatureName}Scene> { {FeatureName}Screen(navController) }`;
   the `{FeatureName}Scene` object is declared in `mapToDestination.kt` (`new-kmp-feature`).
 - The back button shows only where iOS shows one.
@@ -48,12 +48,12 @@ private fun Content(state: {FeatureName}ViewModel.UiState) { … }
 | `.padding(.horizontal)` | `.padding(horizontal = Spacing.XXS)` |
 | `.safeAreaInset(edge: .bottom)`, a bottom button over a list | a `Box` with the `LazyColumn` (bottom content padding about 80.dp) and the button aligned `Alignment.BottomCenter` |
 | a spacing token, `.spacingXXS` or `.spacingBasicXXS` | the same-sized constant, `Spacing.XXS` |
-| a text style, `.coTextTitle1()` | `AppTypography.title1` |
+| the design library's text style, `title1` | `AppTypography.title1` |
 | `ThemeColors.shared.textPrimary.color` | `ThemeColors.textPrimary.toComposeColor()` |
 | `Image(systemName:)` or a custom image | `rememberAppIconPainter(AppIcon.…)` |
 
-- Spacing, typography, colors and icons are the project's tokens, never literals. Token names
-  differ per project, so read `library/design`; where it has no token, use Material 3.
+- Spacing, typography, colors and icons are the project's tokens, never literals. Their names and
+  files differ per project: read `library/design` and the common folder; with no token, Material 3.
 - Design components and common views carry the same names on both platforms: look in
   `library/design/views` and the project's common folder before building one.
 - `PaddingValues` cannot mix `horizontal` or `vertical` with one edge: spell out all four.

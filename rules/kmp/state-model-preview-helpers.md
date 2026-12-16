@@ -8,8 +8,9 @@ paths:
 # Preview helpers for state models
 
 Every presentation state model a view renders (a screen's `UiState`, a row, tile or header
-state) has zero-argument preview factories, so no view preview builds state by hand. How a
-preview calls them is `kmp-swiftui-bridge` for SwiftUI and `android-compose-patterns` for Compose.
+state) has zero-argument preview factories, and no view preview builds state by hand: a bare
+`UiState(...)` breaks on every added field and does not exist for a sealed state. How a preview
+calls them is `kmp-swiftui-bridge` for SwiftUI and `android-compose-patterns` for Compose.
 
 | Factory | Returns | For |
 |---|---|---|
@@ -42,7 +43,7 @@ fun ResultTileState.Companion.previewList(): List<ResultTileState> = listOf(
 - A sealed `UiState` declares the companion on the sealed base, since a `data object` variant
   cannot have one, and each factory returns its concrete variant:
   `fun UiState.Companion.previewContent(): UiState.Content`.
-- A factory passes literal copy for the strings the view shows, the one exception to
+- A factory passes literal copy for the strings the view shows, an exception to
   `ui-conventions`: a preview renders a localized default as the raw key (`kmp-viewmodel-state`).
 - When a property of a state model is added, removed or renamed, update in the same change, never
   as a follow-up: every factory in its `+Preview` file, giving a new field with no sensible
