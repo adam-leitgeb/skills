@@ -21,21 +21,25 @@ in a Swift app with no shared module it goes through the String Catalog (`ios-ar
 - **Android (Compose)**: only top-level screen composables carry the "Screen"
   suffix (`LearnScreen`, `HomeScreen`). Sub-composables and components do not
   (`TipsSection`, `PracticeSection`).
+- A design library whose components already carry the `CO` prefix (`COPrimaryButton`,
+  `COEmptyState`) keeps it for new ones; a project without it never introduces one.
 
 ## Action Naming
 
 Actions take only what the UI knows (`id: String`, not `row: RowState`) on
 both platforms. The names split by platform:
 
-- **Kotlin** (shared ViewModels, Compose callbacks): `onActionName()` —
-  `onTapContinue()`, `onSelectCountry()`.
+- **Kotlin**: a shared ViewModel's action and the state callback field wired to it
+  share one name, `on` + verb + object: `onTapContinue()`, `onChangeEmail`,
+  `onSelectCountry`, `onTapDismissError`.
 - **Swift methods** follow Apple's API design guidelines (adopted via
   `swift-code-style`): no `on` prefix on methods. A UI-event handler is
   `didTapContinue()`; a method named for its effect is an imperative verb
   phrase (`submitEmail()`, `dismissError()`).
-- **Closure properties and parameters** keep the `on` prefix on both
-  platforms — `state.onSendTap`, `onRetryTap:` — matching SwiftUI/Compose
-  idiom (`onDelete`, `onClick`).
+- **Closure properties and parameters** take the same verb-first `on` name on both
+  platforms (`state.onTapSend`, `onTapRetry:`); a framework or project API keeps its
+  own (`onAppear`, `onDelete`, `onClick`).
+- Existing code keeps its names and migrates only with a reason.
 
 Swift code calling a shared Kotlin ViewModel uses the Kotlin names as-is
 (`viewModel.onTapContinue()`); the Swift rule governs methods declared in

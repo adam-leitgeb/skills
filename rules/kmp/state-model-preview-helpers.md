@@ -49,6 +49,6 @@ fun ResultTileState.Companion.previewList(): List<ResultTileState> = listOf(
   as a follow-up: every factory in its `+Preview` file, giving a new field with no sensible
   default a representative value, and every inline `#Preview` or `@Preview` that still builds a
   row or tile state directly.
-- When touching a file that has older `mock()` or `mockList()` helpers, rename them to
-  `previewSingle()` and `previewList()`, move them into `{Model}+Preview.kt`, drop their
-  parameters and update the SwiftUI and Compose call sites.
+- A model's older `mock()` or `mockList()` helpers migrate only when the change already edits
+  that model's preview helpers: rename them to `previewSingle()` and `previewList()`, move them
+  into `{Model}+Preview.kt`, drop their parameters and update the SwiftUI and Compose call sites.

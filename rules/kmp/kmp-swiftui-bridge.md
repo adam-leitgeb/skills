@@ -40,14 +40,14 @@ private struct Content: View {
 - `.handleNavigation(viewModel)` only for a `NavigationViewModel`, which emits
   `NavigationState`s that the modifier performs; a `BaseViewModel` screen gets no
   navigation modifier.
-- Callbacks are closure fields on the shared `UiState` (`state.onSendTap`), so `Content`
+- Callbacks are closure fields on the shared `UiState` (`state.onTapSend`), so `Content`
   takes only `state`. Only an older screen whose state has none passes closures.
 - A two-way input binds a state value to its action:
-  `text: Binding(get: { state.email }, set: state.onEmailChanged)`.
+  `text: Binding(get: { state.email }, set: state.onChangeEmail)`.
 - A screen-blocking error's `errorAlert` is derived on the shared state, typed with the
   shared design library's alert state and built from stored copy and state callbacks.
   `Content` attaches it through the project's alert extension, so a preview shows it,
-  as in `.alert(state.errorAlert, onClose: state.onDismissErrorTap)`.
+  as in `.alert(state.errorAlert, onClose: state.onTapDismissError)`.
 - A preview builds state through the shared `+Preview` factories, never `UiState(...)`
   (`state-model-preview-helpers`). It calls them with leading-dot inference,
   `.companion.previewError()`, and names the type only where inference cannot reach:
@@ -56,5 +56,5 @@ private struct Content: View {
   interface's members flatten fully (`NavigationStateNone`). Match either with
   `case let content as FeatureViewModel.UiStateContent` or `case is`.
 - The app root is `iosApp/iosApp/`. A feature is `Features/{FeatureName}/{FeatureName}View.swift`.
-  A new shared component goes in `Library/Design/`, beside `Library/Navigation` and
-  `Library/Koin`.
+  A design-system component goes in `Library/Design/Views`; `Library/` also holds `Navigation/`
+  and `Koin/`.

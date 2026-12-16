@@ -20,10 +20,10 @@ class EventListViewModel : BaseViewModel<EventListViewModel.UiState>(UiState.Loa
             val submitTitle: String = FeatureStrings.submit(),
             val rows: List<RowState> = emptyList(),
             val status: SubmitStatus = SubmitStatus.Idle,
-            val onSubmitTap: () -> Unit = {},
+            val onTapSubmit: () -> Unit = {},
         ) : UiState() {
             val submitButton: ButtonState get() = ButtonState(
-                title = submitTitle, isLoading = status is SubmitStatus.Submitting, onTap = onSubmitTap,
+                title = submitTitle, isLoading = status is SubmitStatus.Submitting, onTap = onTapSubmit,
                 isEnabled = status !is SubmitStatus.Submitting && status !is SubmitStatus.Submitted,
             )
         }
