@@ -9,8 +9,8 @@ paths:
 The naming and organization rules that apply to both platforms — one home,
 pointed at from the platform rules.
 
-User-facing copy is never a literal in Kotlin or Swift. In a KMP project, author it in
-`localization.json` and call the generated `XxxStrings` accessor (`localization-kmp`);
+User-facing copy is never a literal where it is used. In a KMP project it is read through an
+`XxxStrings` accessor, authored the way `localization-kmp` gives for the project;
 in a Swift app with no shared module it goes through the String Catalog (`ios-architecture`).
 
 ## View & Screen Naming

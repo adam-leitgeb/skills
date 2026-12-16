@@ -13,8 +13,7 @@ naming. How a ViewModel shapes its state is `viewmodel-state` and `kmp-viewmodel
 - Business logic, the domain and data layers and the ViewModels live in the shared
   module's `commonMain`. The UI is Compose on Android and SwiftUI on iOS, which
   reaches shared code through `KoinDependencies`.
-- Platform-specific implementations use `expect`/`actual`, in the shared module's
-  `androidMain` and `iosMain`.
+- Platform-specific implementations use `expect`/`actual`, in the shared `androidMain` and `iosMain`.
 - Architecture kit (`io.github.foshlabs.kmp.architecturekit`): `BaseViewModel`,
   `ViewModelState`, the use case bases.
 - Navigation kit (`io.github.foshlabs.kmp.navigationkit`): `NavigationViewModel`, `NavigationState`,
@@ -56,5 +55,6 @@ The feature folder and package are the feature name in snake_case, `features/eve
 
 - A repository's implementation takes the `Impl` suffix; DTOs become domain models
   through a `toDomain()` extension; a failure taxonomy is a sealed class.
-- Koin: one module per feature, grouped in `registerSharedModules()`; ViewModels are
-  `factory`, repository implementations are bound to their interface.
+- Koin: one module per feature, grouped in `registerSharedModules()`. A ViewModel and a use
+  case, bound to its abstract class, are `factory`; a repository is `single`, bound to its interface.
+  A promoted one registers in `data/dataModule.kt` or `domain/domainModule.kt`, never in a feature's module.
