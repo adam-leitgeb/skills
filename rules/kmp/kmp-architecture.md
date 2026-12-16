@@ -33,8 +33,8 @@ The feature folder and package are the feature name in snake_case, `features/eve
 | `presentation/EventListViewModel.kt` | the ViewModel and its nested `UiState` |
 | `data/EventListRepository.kt` | `EventListRepository` and `EventListRepositoryImpl` |
 
-- The name is also the localization namespace, so renaming a feature touches the
-  folder, the DI module and the copy's namespace (`localization-kmp`).
+- Renaming a feature touches its folder, its DI module and its copy's namespace
+  (`localization-kmp`).
 - Promoted repositories go in `data/repository/` beside `features/`, promoted
   models and use cases in `domain/`.
 - A ViewModel extends `NavigationViewModel<UiState>` when the screen navigates (`navigate()`,

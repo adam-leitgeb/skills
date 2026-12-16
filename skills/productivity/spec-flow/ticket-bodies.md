@@ -54,7 +54,8 @@ Note any deliberate divergence from the wireframe here, with a pointer to the de
 
 ## Deferred ticket
 
-Prefix the title (`[Deferred]`, `[V2]`).
+Prefix the title (`[Deferred]`, `[V2]`), so deferred tickets sort together and read as deferred
+at a glance. What it reopens is the part that is expensive to rediscover.
 
 ```markdown
 **Deferred** until <what unblocks it>.

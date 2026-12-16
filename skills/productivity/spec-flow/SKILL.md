@@ -106,9 +106,6 @@ making any, and make them all.
   what this session changed.
 - A ticket that must land between existing ones gets a decimal number (`11.1`, `11.2`);
   numbers already done never shift, because commits and PRs reference them.
-- A deferred ticket carries a prefix, so deferred tickets sort together and read as
-  deferred at a glance. It records what deferring buys, what picking it up would cost
-  and, the part that is expensive to rediscover, which other decisions it reopens.
 - Everything on the drift list that this flow's tickets do not themselves fix (a wireframe
   that needs an edit, a policy naming the wrong thing, a backend gap) gets a change-request
   ticket on the board that owns the fix, not the board you happen to be on.

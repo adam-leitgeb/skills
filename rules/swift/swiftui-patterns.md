@@ -35,8 +35,7 @@ are `ui-conventions`.
   and attached with the project's alert extension in `Common/Extensions/`. The binding
   says whether the message is stored or derived and whether the alert carries its actions
   or the view passes them.
-- The ViewModel's dismiss action returns unless the error is still present: an alert
-  button also fires `onClose`, and an unguarded dismiss clobbers a retry in flight.
+- The dismiss action is guarded (`viewmodel-state`).
 
 ## Components and previews
 

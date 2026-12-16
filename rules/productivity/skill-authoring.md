@@ -2,6 +2,7 @@
 paths:
   - "**/SKILL.md"
   - "rules/*/*.md"
+  - ".claude/rules/*.md"
 ---
 
 # Writing skills and rules

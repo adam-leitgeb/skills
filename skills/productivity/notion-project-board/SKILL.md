@@ -21,8 +21,8 @@ page through the Notion MCP. The board ships empty: this skill never creates tic
 | How many | exactly one per project | one per active work-stream |
 
 Rows never cross levels: tickets go on work-stream boards, and the root board gets one row
-per milestone, its status hand-synced from the tickets under it. Reference: in Guardian the
-root page holds `Guardian Milestones` and the `Mobile Apps` page holds `Mobile Apps Tasks`.
+per milestone, its status hand-synced from the tickets under it. For a project `Acme`: the
+root page holds `Acme Milestones` and the `Mobile Apps` page holds `Mobile Apps Tasks`.
 
 ## Two choices not to undo
 
