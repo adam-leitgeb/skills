@@ -20,6 +20,7 @@ rules/                 # conventions that apply on their own; same category name
   kmp/                 #   kmp-architecture, kmp-viewmodel-state (their Kotlin bindings),
                        #   kmp-swiftui-bridge, localization-kmp, android-compose-patterns, ...
   swift/               #   swiftui-patterns, swift-code-style
+  ios/                 #   ios-architecture (the Swift binding, for an app with no shared module)
   backend/             #   go-naming, tailwind-plus-ui
   productivity/        #   skill-authoring
 lint/                  # linter configs a project's own config inherits; same category names
