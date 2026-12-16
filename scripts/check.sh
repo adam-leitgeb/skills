@@ -103,8 +103,13 @@ while IFS= read -r rule_md; do
 done < <(find rules -mindepth 2 -name '*.md' | LC_ALL=C sort)
 while IFS= read -r skill_md; do
   # Body = everything after the frontmatter block that starts on line 1.
-  n="$(awk 'NR==1 && /^---[[:space:]]*$/ { fm=1; next } fm==1 && /^---[[:space:]]*$/ { fm=2; next } fm!=1 { n++ } END { print n+0 }' "$skill_md")"
-  (( n <= SKILL_BUDGET )) || fail "$skill_md: body is $n lines, over the $SKILL_BUDGET-line skill budget"
+  # An unclosed block would count as an empty body, so it is a failure of its own.
+  n="$(awk 'NR==1 && /^---[[:space:]]*$/ { fm=1; next } fm==1 && /^---[[:space:]]*$/ { fm=2; next } fm!=1 { n++ } END { print (fm==1) ? -1 : n+0 }' "$skill_md")"
+  if (( n < 0 )); then
+    fail "$skill_md: the frontmatter block is never closed"
+  elif (( n > SKILL_BUDGET )); then
+    fail "$skill_md: body is $n lines, over the $SKILL_BUDGET-line skill budget"
+  fi
 done < <(find skills -mindepth 2 -name SKILL.md | LC_ALL=C sort)
 
 # --- lint configs --------------------------------------------------------------
