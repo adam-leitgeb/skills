@@ -3,12 +3,13 @@ paths:
   - "**/*ViewModel.kt"
   - "**/*UiState.kt"
   - "**/*State.kt"
+  - "**/*ViewModel.swift"
 ---
 
 # ViewModel state
 
-The platform's binding (Kotlin: `kmp-viewmodel-state`) gives the types and syntax.
-Failure types are `clean-architecture`.
+The platform's binding (Kotlin: `kmp-viewmodel-state`, plain Swift: `ios-viewmodel-state`)
+gives the types and syntax. Failure types are `clean-architecture`.
 
 ## Variant or status
 
@@ -51,10 +52,9 @@ For each condition ask: while it is true, can the user still see and use the con
 - The cancellation handler writes no outcome and returns; only cleanup resets the status.
 - A dismiss action returns unless its failure is still the status: an alert button also
   fires the dismiss, and an unguarded one clobbers a retry in flight.
-- When input can change mid-flight, compare the result against the current input
-  before applying it, and decide per outcome what stale means. A failure about
-  input the user already replaced can be dropped. A side effect that already
-  happened (a message sent, a payment taken) is still recorded, or the user can
-  trigger it again.
+- When input can change mid-flight, compare the result against the current input before
+  applying it, and decide per outcome what stale means. A failure about input the user
+  already replaced can be dropped. A side effect that already happened (a message sent, a
+  payment taken) is still recorded, or the user can trigger it again.
 - The error-to-message mapping is a named function in the feature's presentation,
   not a private ViewModel method: a second screen reuses it and it is tested alone.

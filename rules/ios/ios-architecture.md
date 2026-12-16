@@ -7,7 +7,7 @@ paths:
 # iOS architecture
 
 Swift binding of `clean-architecture`, which owns the layers, feature layout and naming, for an
-app with no shared Kotlin module. Both bind new code only. State shape is `viewmodel-state`.
+app with no shared Kotlin module. Both bind new code only. State shape is `ios-viewmodel-state`.
 
 ## Layout
 
