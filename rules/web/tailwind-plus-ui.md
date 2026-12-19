@@ -1,8 +1,6 @@
 ---
 paths:
-  - "*.html"
-  - "src/**/*.html"
-  - "reference/**/*.html"
+  - "**/*.html"
   - "internal/admin/**/*"
 ---
 
