@@ -1,21 +1,25 @@
 ---
 paths:
-  - "internal/admin/**/*"
+  - "*.html"
+  - "src/**/*.html"
   - "reference/**/*.html"
+  - "internal/admin/**/*"
 ---
 
 # Tailwind Plus UI
 
-The admin console's design system is the Tailwind Plus HTML blocks.
+The UI's design system is the Tailwind Plus HTML blocks, on a static site and on a
+server-rendered admin console alike.
 
 - A block the user references, by name, screenshot or pasted HTML, is used as shipped: markup
   structure, class names, wrapper elements, SVGs and animations verbatim. Substitute no
   "equivalent" markup, rename no class, trim nothing that looks redundant, and keep a detail
   such as `data-closed:translate-x-full` on a drawer without second-guessing it.
-- Change only a block's content to fit the data: text, Go `html/template` loops and
-  conditionals, HTMX attributes. Make structural or visual changes only when asked.
+- Change only a block's content to fit the page: text, images, links and form fields, plus on
+  a server-rendered page its template loops and conditionals (Go `html/template`) and HTMX
+  attributes. Make structural or visual changes only when asked.
 - Pure Tailwind and Tailwind Plus: no other component library (DaisyUI, Preline, FlyonUI,
-  Headless UI ports, Alpine).
+  Headless UI ports, Alpine, Bootstrap).
 
 ## Interactivity
 
@@ -24,8 +28,10 @@ The admin console's design system is the Tailwind Plus HTML blocks.
   that drive a block's animations.
 - Never hand-roll interactivity with native `<dialog>`, `<details>` or inline JS to avoid the
   dependency: the block then ships without its animations.
-- HTMX is for server interactions (fragment swaps, form submits, partial updates); the
-  elements own client-side open, close and transition state.
+- Server work goes through the page's own channel, never through the elements: HTMX on a
+  server-rendered page (fragment swaps, form submits, partial updates), a plain form POST to
+  its endpoint on a static site. The elements own client-side open, close and transition
+  state.
 
 ## Defaults
 
