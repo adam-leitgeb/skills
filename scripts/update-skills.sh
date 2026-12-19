@@ -3,7 +3,7 @@
 # update-skills.sh — sync centralized skills + rules into a project.
 #
 # Run from a project directory (the Makefile does this after cloning the repo):
-#   scripts/update-skills.sh [--type kmp|backend|ios|other] [--project DIR] [--quiet]
+#   scripts/update-skills.sh [--type kmp|backend|ios|web|other|none] [--project DIR] [--quiet]
 #
 # Behavior:
 #   * Reads the project's choices from <project>/.claude/skills.conf: its `type`

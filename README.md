@@ -22,7 +22,8 @@ rules/                 # conventions that apply on their own; same category name
   swift/               #   swiftui-patterns, swift-code-style
   ios/                 #   ios-architecture, ios-viewmodel-state (the Swift bindings, for an app
                        #   with no shared module)
-  backend/             #   go-naming, tailwind-plus-ui
+  backend/             #   go-naming
+  web/                 #   tailwind-plus-ui
   productivity/        #   skill-authoring
 lint/                  # linter configs a project's own config inherits; same category names
   swift/               #   swiftlint-base.yml
@@ -55,7 +56,7 @@ Copy the `update_skills` target from `Makefile.template` into the project's
 Makefile (once), then run it once with the project's type:
 
 ```sh
-make update_skills TYPE=kmp   # kmp / backend / ios / other / none
+make update_skills TYPE=kmp   # kmp / backend / ios / web / other / none
 ```
 
 This clones the repo to a temp dir, installs the type's skills into
@@ -176,7 +177,7 @@ the block above by hand. To opt a project out, set `autosync: off` in
 ## Project types
 
 A type is a named list of categories, defined once in `project-types.conf`
-(`kmp`, `backend`, `ios`, `other` and the empty `none` today, each with a comment
+(`kmp`, `backend`, `ios`, `web`, `other` and the empty `none` today, each with a comment
 on what it is for).
 The README does not repeat the mapping; open that file to see what a type gets, and
 edit it to add a type, add a category or remix the mapping. The next sync picks it up.
