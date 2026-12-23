@@ -9,7 +9,7 @@ verbatim copies that re-sync at the start of every session.
 
 ```
 skills/                # workflows you invoke, grouped by category
-  common/              #   every dev project: build-ticket
+  common/              #   every dev project: build-ticket, focused-dev
   kmp/                 #   Kotlin Multiplatform: new-kmp-feature
   mobile/              #   device QA, for kmp and ios: qa
   productivity/        #   platform-agnostic helpers (grilling, handoff, spec-flow, write-skill, ...)
