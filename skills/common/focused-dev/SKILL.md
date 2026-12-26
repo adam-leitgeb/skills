@@ -36,11 +36,13 @@ the lists do not.
   line each.
 
 A reply that reports work or proposes it has both lists, with "None" when one is empty.
+Before a reply that reports work, read your diff for choices missing from the lists.
 
 - More than five items under Done without asking means the request left too much open:
   next time, ask before building rather than growing the list.
 - A choice beyond the request that changes working behaviour or is hard to undo waits under
-  Needs your OK; finish the rest first. Never pick a weaker approach to avoid asking.
+  Needs your OK; finish the rest first, unless it depends on that choice: then stop and ask.
+  Never pick a weaker approach to avoid asking.
 - When an invoked skill sets when to ask, as build-ticket does, it decides what waits; its
   choices still go in the lists.
 - "ok" or "go ahead" approves only what is under Needs your OK. An item the user did not
