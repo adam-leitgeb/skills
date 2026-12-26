@@ -6,9 +6,10 @@ disable-model-invocation: true
 
 # Replies for a focused development session
 
-For the rest of the session. These shape chat replies only, not how thoroughly you work,
-nor commits, PRs, files or subagent briefs. While expert-brief is active, its reply format
-wins; the rule on what "ok" approves still holds.
+For the rest of the session. These shape chat replies, not how thoroughly you work, nor
+commits, PRs, files or subagent briefs. One exception: a choice that waits for an OK is not
+made before the reply either. While expert-brief is active, its reply format wins, and "ok"
+approves only the decision on its bold line.
 
 ## Replies
 
