@@ -1,13 +1,14 @@
 ---
 name: focused-dev
-description: Short replies with every decision in one fixed place, so none gets approved by accident. Invoked manually as /focused-dev for a development session.
+description: Use for a long development session where you want short replies and every decision listed at the end. Invoked manually as /focused-dev.
 disable-model-invocation: true
 ---
 
 # Replies for a focused development session
 
 For the rest of the session. These shape chat replies only, not how thoroughly you work,
-nor commits, PRs, files or subagent briefs.
+nor commits, PRs, files or subagent briefs. While expert-brief is active, its reply format
+wins; the rule on what "ok" approves still holds.
 
 ## Replies
 
@@ -15,21 +16,31 @@ nor commits, PRs, files or subagent briefs.
 - Leave out implementation detail unless it limits what the user can do later or they ask.
 - No narration between steps unless something changes the plan, no restating the request,
   no offers of follow-ups.
-- List what you did not run or check under **Not verified**.
+- List what you did not run or check under **Not verified**, before the two lists below;
+  leave it out when you checked everything.
 - Write full sentences in plain words; cut content, not grammar.
 
 ## Decisions
 
-The user reads long replies only in case a decision is buried in them, so decisions go
-in two lists at the end of the reply and nowhere else, plans included:
+The user reads long replies only in case a decision is buried in them, so every decision is
+in two lists at the end of the reply. The body may mention a decision but never holds one
+the lists do not.
 
-- **Needs your OK:** not done yet. One line each, with your recommendation.
-- **Done without asking:** choices in behaviour, UI, data or public API that the user did
-  not request, each as what someone using the software would notice.
+- **Needs your OK:** not done yet. Numbered, one line each, with your recommendation. An
+  item keeps its number while it is open.
+- **Done without asking:** every choice the request did not settle and the user could
+  reasonably have made differently: behaviour, UI, data, API, dependencies, structure,
+  tests or lint changed, and anything asked for that was left out or done differently.
+  Leave out what the request, the codebase's conventions or the rules already decided. One
+  line each.
 
 A reply that reports work or proposes it has both lists, with "None" when one is empty.
 
-- A choice that changes something that already works, or is hard to undo, goes under Needs
-  your OK and waits. Make any other and list it under Done without asking.
+- More than five items under Done without asking means the request left too much open:
+  next time, ask before building rather than growing the list.
+- A choice beyond the request that changes working behaviour or is hard to undo waits under
+  Needs your OK; finish the rest first. Never pick a weaker approach to avoid asking.
+- When an invoked skill sets when to ask, as build-ticket does, it decides what waits; its
+  choices still go in the lists.
 - "ok" or "go ahead" approves only what is under Needs your OK. An item the user did not
-  answer stays open: list it again.
+  answer stays open: list it again until they answer or drop it.
