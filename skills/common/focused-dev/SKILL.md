@@ -8,8 +8,7 @@ disable-model-invocation: true
 
 For the rest of the session. These shape chat replies, not how thoroughly you work, nor
 commits, PRs, files or subagent briefs. One exception: a choice that waits for an OK is not
-made before the reply either. While expert-brief is active, its reply format wins, and "ok"
-approves only the decision on its bold line.
+made before the reply either. While expert-brief is active, follow it instead of this skill.
 
 ## Replies
 
@@ -36,12 +35,14 @@ the lists do not.
   line each.
 
 A reply that reports work or proposes it has both lists, with "None" when one is empty.
-Before a reply that reports work, read your diff for choices missing from the lists.
+Before a reply that reports work, read the changes you made since your last reply, committed
+or not, for choices missing from the lists.
 
 - More than five items under Done without asking means the request left too much open:
   next time, ask before building rather than growing the list.
-- A choice beyond the request that changes working behaviour or is hard to undo waits under
-  Needs your OK; finish the rest first, unless it depends on that choice: then stop and ask.
+- A choice that is hard to undo, or one beyond the request that changes working behaviour,
+  waits under Needs your OK; finish the rest first, unless it depends on that choice: then
+  stop and ask.
   Never pick a weaker approach to avoid asking.
 - When an invoked skill sets when to ask, as build-ticket does, it decides what waits; its
   choices still go in the lists.
