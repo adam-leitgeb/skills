@@ -47,9 +47,10 @@ are `ui-conventions`.
 - A button's action is a method passed by name, with the label trailing:
   `Button(action: didTapSave) { ... }`. An action that takes more than one step becomes a
   private method, never an inline closure.
-- A tappable row gets `.onTapWithHighlight(action:)` on its content, not a `Button`
-  with `.buttonStyle(.plain)` and `.contentShape`: the modifier carries the press
-  highlight.
+- A tappable row gets `.tapWithHighlight(action:)` from `FoshLabsKitSwiftUI` on its content,
+  silent unless `.enableHaptics()` follows; a project that still has its own
+  `.onTapWithHighlight(action:)` uses that. Never a `Button` with `.buttonStyle(.plain)` and
+  `.contentShape`: the modifier carries the press highlight.
 - A button tap gives haptic feedback at most once, through the project's haptic helper
   where it has one: a component or modifier that already fires it needs none at the
   call site.
