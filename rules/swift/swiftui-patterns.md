@@ -44,6 +44,9 @@ are `ui-conventions`.
 - Buttons and inputs are the design library's components where the project has them; a
   button shows progress through its own loading state. Look in the design library and
   common views before building a component.
+- A button's action is a method passed by name, with the label trailing:
+  `Button(action: didTapSave) { ... }`. An action that takes more than one step becomes a
+  private method, never an inline closure.
 - A tappable row gets `.onTapWithHighlight(action:)` on its content, not a `Button`
   with `.buttonStyle(.plain)` and `.contentShape`: the modifier carries the press
   highlight.

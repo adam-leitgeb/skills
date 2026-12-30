@@ -80,5 +80,5 @@ custom_rules:
     name: "Multiple trailing closures"
     regex: '\}\s*(?!default:)\w+:\s*\{'   # not a switch expression's default: { … }
     excluded_match_kinds: [comment, doccomment, string]
-    message: "Label every closure argument inside the parentheses, Button(action: { ... }, label: { ... }), never Button { ... } label: { ... }. A function reference plus one trailing closure, Button(action: onTap) { ... }, is fine."
+    message: "Label every closure argument inside the parentheses, Button(action: { ... }, label: { ... }), never Button { ... } label: { ... }. A function reference plus one trailing closure, Button(action: didTap) { ... }, is fine."
     severity: warning
